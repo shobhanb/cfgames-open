@@ -1,11 +1,10 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
+import { email, form, FormField, required } from '@angular/forms/signals';
 import {
   IonContent,
   IonButton,
@@ -13,133 +12,114 @@ import {
   IonInputPasswordToggle,
   IonItem,
   IonList,
-  IonRouterLink,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonText,
-} from '@ionic/angular/standalone';
-import { AuthService } from 'src/app/services/auth.service';
+} from '@ionic/angular';
 import { RouterLink } from '@angular/router';
 import {
   Auth,
   signInWithEmailAndPassword,
   UserCredential,
 } from '@angular/fire/auth';
+import { AuthService } from 'src/app/services/auth.service';
 import { LoadingService } from 'src/app/services/loading.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { FirebaseError } from '@angular/fire/app';
-import { ToolbarButtonsComponent } from 'src/app/shared/toolbar-buttons/toolbar-buttons.component';
 import { AppConfigService } from 'src/app/services/app-config.service';
+import { LoginFormModel } from 'src/app/shared/models/form-models';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    IonText,
-    IonCardContent,
-    IonCardSubtitle,
-    IonCardTitle,
-    IonCardHeader,
-    IonCard,
-    IonTitle,
-    IonToolbar,
-    IonHeader,
     IonList,
     IonItem,
     IonInput,
     IonButton,
     IonContent,
     IonInputPasswordToggle,
-    CommonModule,
-    ReactiveFormsModule,
-    IonRouterLink,
+    FormField,
     RouterLink,
-    ToolbarButtonsComponent,
   ],
 })
-export class LoginPage implements OnInit {
+export class LoginPage {
   private fireAuth = inject(Auth);
   private authService = inject(AuthService);
   private loadingService = inject(LoadingService);
   private toastService = inject(ToastService);
-  public config = inject(AppConfigService);
+  config = inject(AppConfigService);
 
-  constructor() {}
-
-  ngOnInit() {}
-
-  loginForm = new FormGroup({
-    email: new FormControl('', {
-      validators: [Validators.email, Validators.required],
-    }),
-    password: new FormControl('', { validators: [Validators.required] }),
+  loginModel = signal<LoginFormModel>({
+    email: '',
+    password: '',
   });
 
-  onClickLogin() {
-    if (
-      this.loginForm.valid &&
-      this.loginForm.dirty &&
-      this.loginForm.value.email &&
-      this.loginForm.value.password
-    ) {
-      this.loadingService.showLoading('Logging in');
+  loginForm = form(this.loginModel, (schemaPath) => {
+    required(schemaPath.email, { message: 'Email is required' });
+    email(schemaPath.email, { message: 'Enter a valid email address' });
+    required(schemaPath.password, { message: 'Password is required' });
+  });
 
-      signInWithEmailAndPassword(
-        this.fireAuth,
-        this.loginForm.value.email,
-        this.loginForm.value.password
-      )
-        .then((value: UserCredential) => {
-          if (value.user.emailVerified) {
-            this.loadingService.showLoading('Getting athlete info');
-            this.authService
-              .getMyAthleteInfo()
-              .then(() => {
-                this.loadingService.dismissLoading();
-                this.toastService.showToast(
-                  `Logged in as ${value.user.displayName}`,
-                  'success',
-                  '/',
-                  1000
-                );
-              })
-              .catch((err) => {
-                this.loadingService.dismissLoading();
-                this.toastService.showToast(
-                  `Error loading athlete info: ${err.message}`,
-                  'danger',
-                  '/',
-                  3000
-                );
-              });
-          } else {
-            this.loadingService.dismissLoading();
-            this.toastService.showToast(
-              'Logged in. Please verify your email',
-              'warning',
-              '/',
-              5000
-            );
-          }
-        })
-        .catch((err: FirebaseError) => {
-          console.error(err);
+  isLoginFormValid() {
+    return this.loginForm().valid() && this.loginForm().dirty();
+  }
+
+  onClickLogin() {
+    if (!this.isLoginFormValid()) {
+      return;
+    }
+
+    const credentials = this.loginModel();
+    this.loadingService.showLoading('Logging in');
+
+    signInWithEmailAndPassword(
+      this.fireAuth,
+      credentials.email,
+      credentials.password
+    )
+      .then((value: UserCredential) => {
+        if (value.user.emailVerified) {
+          this.loadingService.showLoading('Getting athlete info');
+          this.authService
+            .getMyAthleteInfo()
+            .then(() => {
+              this.loadingService.dismissLoading();
+              this.toastService.showToast(
+                `Logged in as ${value.user.displayName}`,
+                'success',
+                '/',
+                1000
+              );
+            })
+            .catch((err) => {
+              this.loadingService.dismissLoading();
+              this.toastService.showToast(
+                `Error loading athlete info: ${err.message}`,
+                'danger',
+                '/',
+                3000
+              );
+            });
+        } else {
           this.loadingService.dismissLoading();
           this.toastService.showToast(
-            `Error logging in: ${err.message}`,
-            'danger',
+            'Logged in. Please verify your email',
+            'warning',
             '/',
-            3000
+            5000
           );
-        });
-    }
+        }
+      })
+      .catch((err: FirebaseError) => {
+        console.error(err);
+        this.loadingService.dismissLoading();
+        this.toastService.showToast(
+          `Error logging in: ${err.message}`,
+          'danger',
+          '/',
+          3000
+        );
+      });
   }
 }

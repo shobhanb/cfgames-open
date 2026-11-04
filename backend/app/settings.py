@@ -24,11 +24,11 @@ class AuthSettings(CustomBaseSettings):
 
 
 class AdminUserSettings(CustomBaseSettings):
-    admin_user_email: EmailStr
+    admin_user_email: EmailStr = "user@example.com"
 
 
 env_settings = EnvSettings()
 db_settings = DBSettings()
 url_settings = URLSettings()
 auth_settings = AuthSettings()
-admin_user_settings = AdminUserSettings()  # type: ignore  # noqa: PGH003
+admin_user_settings = AdminUserSettings()

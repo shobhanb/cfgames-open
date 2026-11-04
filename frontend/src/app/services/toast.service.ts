@@ -36,5 +36,15 @@ export class ToastService {
     return this.showToast('Invalid URL', 'danger', '/', 2000);
   }
 
-  constructor() {}
+  showSuccess(message: string, redirectUrl: string | null = null) {
+    return this.showToast(message, 'success', redirectUrl, 2000);
+  }
+
+  showError(message: string, redirectUrl: string | null = null) {
+    return this.showToast(message, 'danger', redirectUrl, 3000);
+  }
+
+  showWarning(message: string, redirectUrl: string | null = null) {
+    return this.showToast(message, 'warning', redirectUrl, 3000);
+  }
 }

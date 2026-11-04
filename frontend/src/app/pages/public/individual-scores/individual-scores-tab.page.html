@@ -1,0 +1,19 @@
+<app-page-toolbar
+  title="Individual Scores"
+  [showMenuButton]="false"
+></app-page-toolbar>
+
+<ion-content class="page-with-tabs">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <ion-card class="card-elevated">
+    <ion-card-header>
+      <ion-card-title class="text-display">Individual Scores</ion-card-title>
+      <ion-card-subtitle>Track your personal points by event</ion-card-subtitle>
+    </ion-card-header>
+  </ion-card>
+  <app-event-list link="/individual-scores" [showTotals]="true">
+  </app-event-list>
+</ion-content>

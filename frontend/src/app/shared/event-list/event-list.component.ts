@@ -4,11 +4,10 @@ import {
   IonList,
   IonLabel,
   IonItem,
-  IonRouterLink,
   IonCard,
   IonChip,
   IonIcon,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { trophy, barbellOutline, star } from 'ionicons/icons';
 import { AppConfigService } from 'src/app/services/app-config.service';
@@ -23,7 +22,6 @@ import { EventService } from 'src/app/services/event.service';
     IonLabel,
     IonItem,
     RouterLink,
-    IonRouterLink,
     IonCard,
     IonChip,
     IonIcon,

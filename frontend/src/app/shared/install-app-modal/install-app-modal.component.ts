@@ -12,7 +12,7 @@ import {
   IonItem,
   IonLabel,
   IonNote,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   closeOutline,

@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { addIcons } from 'ionicons';
 import { moonOutline, sunnyOutline } from 'ionicons/icons';
-import { IonIcon, IonButton } from '@ionic/angular/standalone';
+import { IonIcon, IonButton } from '@ionic/angular';
 import { ThemeService } from 'src/app/services/theme.service';
 
 @Component({

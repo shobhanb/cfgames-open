@@ -1,0 +1,48 @@
+@if (tabBarVisible()) {
+<ion-tab-bar class="dt-tab-bar" slot="bottom">
+  <ion-tab-button
+    tab="home"
+    routerLink="/home"
+    routerLinkActive="tab-selected"
+    [routerLinkActiveOptions]="{ exact: true }"
+  >
+    <ion-icon name="home-outline"></ion-icon>
+    <ion-label>Home</ion-label>
+  </ion-tab-button>
+  <ion-tab-button
+    tab="leaderboard"
+    routerLink="/leaderboard"
+    routerLinkActive="tab-selected"
+  >
+    <ion-icon name="trophy-outline"></ion-icon>
+    <ion-label>Board</ion-label>
+  </ion-tab-button>
+  <ion-tab-button
+    tab="teams"
+    routerLink="/team-scores"
+    routerLinkActive="tab-selected"
+  >
+    <ion-icon name="people-outline"></ion-icon>
+    <ion-label>Teams</ion-label>
+  </ion-tab-button>
+  <ion-tab-button
+    tab="scores"
+    routerLink="/individual-scores"
+    routerLinkActive="tab-selected"
+  >
+    <ion-icon name="podium-outline"></ion-icon>
+    <ion-label>Scores</ion-label>
+  </ion-tab-button>
+  @if (showMeTab()) {
+  <ion-tab-button tab="me" routerLink="/me" routerLinkActive="tab-selected">
+    <ion-icon name="person-outline"></ion-icon>
+    <ion-label>Me</ion-label>
+  </ion-tab-button>
+  } @else {
+  <ion-tab-button tab="more" (click)="openMenu()">
+    <ion-icon name="menu-outline"></ion-icon>
+    <ion-label>More</ion-label>
+  </ion-tab-button>
+  }
+</ion-tab-bar>
+}

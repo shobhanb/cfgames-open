@@ -21,8 +21,8 @@
       "purpose": "maskable any"
     }
   ],
-  "theme_color": "#696969",
-  "background_color": "#696969",
+  "theme_color": "#2b4c6f",
+  "background_color": "#f2f2f7",
   "display_override": [
     "standalone",
     "minimal-ui",

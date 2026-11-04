@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { IonButtons } from '@ionic/angular/standalone';
+import { IonButtons } from '@ionic/angular';
 import { ThemeComponent } from './theme/theme.component';
 import { AuthStateComponent } from './auth-state/auth-state.component';
 

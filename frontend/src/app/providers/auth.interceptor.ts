@@ -4,21 +4,25 @@ import { Auth } from '@angular/fire/auth';
 import { from, switchMap } from 'rxjs';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const auth = inject(Auth);
-  // getIdToken() returns a Promise<string|null>
-  return from(
-    auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null)
-  ).pipe(
+  const auth = inject(Auth, { optional: true });
+  if (!auth) {
+    return next(req);
+  }
+
+  const tokenPromise = auth.currentUser
+    ? auth.currentUser.getIdToken().catch(() => null)
+    : Promise.resolve(null);
+
+  return from(tokenPromise).pipe(
     switchMap((token) => {
-      if (token) {
-        const authRequest = req.clone({
-          setHeaders: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        return next(authRequest);
-      }
-      return next(req);
+      const request = token
+        ? req.clone({
+            setHeaders: {
+              Authorization: `Bearer ${token}`,
+            },
+          })
+        : req;
+      return next(request);
     })
   );
 };

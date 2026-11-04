@@ -1,7 +1,4 @@
 {
-  "name": "frontend",
-  "integrations": {
-    "capacitor": {}
-  },
+  "name": "CF Games",
   "type": "angular-standalone"
 }

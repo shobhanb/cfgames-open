@@ -12,10 +12,9 @@ import {
   IonToolbar,
   IonListHeader,
   IonIcon,
-  IonRouterLink,
   IonNote,
   IonTitle,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { personCircleOutline } from 'ionicons/icons';
 import { TeamNamePipe } from 'src/app/pipes/team-name.pipe';
@@ -42,7 +41,6 @@ import { ToastService } from 'src/app/services/toast.service';
     IonContent,
     TeamNamePipe,
     RouterLink,
-    IonRouterLink,
   ],
 })
 export class AuthStateComponent implements OnInit {

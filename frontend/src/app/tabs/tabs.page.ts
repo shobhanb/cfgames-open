@@ -1,13 +1,11 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {
   IonTabs,
   IonIcon,
   IonTabBar,
   IonTabButton,
   IonLabel,
-  IonRouterLink,
-} from '@ionic/angular/standalone';
-
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   trophy,
@@ -32,15 +30,12 @@ import { RouterLink } from '@angular/router';
     IonTabButton,
     IonLabel,
     RouterLink,
-    IonRouterLink,
   ],
 })
-export class TabsPage implements OnInit {
+export class TabsPage {
   authService = inject(AuthService);
 
   constructor() {
     addIcons({ home, trophy, barbell, people, person, lockOpen });
   }
-
-  ngOnInit() {}
 }

@@ -1,0 +1,152 @@
+<app-page-toolbar title="Home" [showMenuButton]="false"></app-page-toolbar>
+
+<ion-content class="page-with-tabs">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (appInstallService.showInstallButton()) {
+  <div class="install-banner card-elevated">
+    <ion-icon name="download-outline" class="install-icon"></ion-icon>
+    <div class="install-text">
+      <strong>Install this app</strong>
+      <p>Add to your home screen for quick access</p>
+    </div>
+    <ion-button
+      size="small"
+      color="secondary"
+      (click)="appInstallService.showInstallModal()"
+    >
+      Install
+    </ion-button>
+    <ion-button
+      fill="clear"
+      size="small"
+      (click)="appInstallService.dontShowAgain()"
+    >
+      <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+    </ion-button>
+  </div>
+  }
+
+  <section class="dt-hero">
+    <img
+      src="icons/logo_192.jpg"
+      [alt]="config.affiliateName + ' logo'"
+      class="hero-logo"
+    />
+    <h1 class="hero-title text-display">{{ config.affiliateName }}</h1>
+    <p class="hero-tagline">{{ welcomeMessage }}</p>
+    <span class="dt-pill hero-chip">{{ config.year }} Community Cup</span>
+  </section>
+
+  <div class="action-grid">
+    <a class="action-tile" routerLink="/leaderboard">
+      <div class="action-icon-wrap">
+        <ion-icon name="trophy-outline"></ion-icon>
+      </div>
+      <span>Leaderboard</span>
+    </a>
+    <a class="action-tile" routerLink="/team-scores">
+      <div class="action-icon-wrap">
+        <ion-icon name="people-outline"></ion-icon>
+      </div>
+      <span>Teams</span>
+    </a>
+    <a class="action-tile" routerLink="/individual-scores">
+      <div class="action-icon-wrap">
+        <ion-icon name="podium-outline"></ion-icon>
+      </div>
+      <span>Scores</span>
+    </a>
+    <a class="action-tile" routerLink="/me/all-heats">
+      <div class="action-icon-wrap">
+        <ion-icon name="flame-outline"></ion-icon>
+      </div>
+      <span>Heats</span>
+    </a>
+  </div>
+
+  @for (blog of blogData(); track $index) {
+  <ion-card class="card-elevated">
+    @if (blog.image_link) {
+    <img [src]="blog.image_link" alt="" />
+    }
+    <ion-card-header>
+      <ion-card-title>{{ blog.title }}</ion-card-title>
+      @if (blog.subtitle) {
+      <ion-card-subtitle>{{ blog.subtitle }}</ion-card-subtitle>
+      }
+    </ion-card-header>
+    <ion-card-content>{{ blog.content }}</ion-card-content>
+
+    @if (blog.action_link?.toLowerCase()?.startsWith('http')) {
+    <ion-button fill="clear" [href]="blog.action_link" target="_blank"
+      >{{ blog.action_text }}</ion-button
+    >
+    } @else if (blog.action_link) {
+    <ion-button fill="clear" [routerLink]="blog.action_link"
+      >{{ blog.action_text }}</ion-button
+    >
+    }
+  </ion-card>
+  }
+
+  <ion-card class="main-info-card card-elevated">
+    <img src="images/globe.jpeg" alt="CrossFit Games" />
+    <div>
+      <ion-card-header>
+        <ion-card-title>Welcome</ion-card-title>
+        <ion-card-subtitle>CF Games Community Cup</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <p>{{ welcomeMessage }}</p>
+        @if (athleteCountsData()) {
+        <ul>
+          @for (item of athleteCountsData(); track $index) {
+          <li>{{ item.year + ': ' + item.athlete_count + ' athletes' }}</li>
+          }
+        </ul>
+        }
+        <p>#StrongerTogether</p>
+      </ion-card-content>
+      @if (authService.user() && randomStickerSrc()) {
+      <img [src]="randomStickerSrc()" alt="Sticker" class="euu-sticker" />
+      } @if (showHeatEvent()) {
+      <ion-button
+        fill="clear"
+        [routerLink]="['/me/all-heats']"
+        [queryParams]="{ ordinal: showHeatEvent()?.ordinal }"
+        >{{ 'All Heats for ' + showHeatEvent()?.event }}</ion-button
+      >
+      }
+
+      <ion-button fill="clear" routerLink="/team-scores/team-info"
+        >Check out this year's Teams!</ion-button
+      >
+      <ion-button fill="clear" (click)="onClickLearnMore()"
+        >Learn more about this app</ion-button
+      >
+      @if (!authService.user()) {
+      <ion-button
+        fill="clear"
+        href="https://games.crossfit.com/register/open"
+        target="_blank"
+        >Register on Crossfit.com</ion-button
+      >
+      <ion-button fill="clear" routerLink="/auth/signup"
+        >Then sign up here</ion-button
+      >
+      } @if (cfGamesDataTimestamp()) {
+      <div class="data-refresh-info">
+        <ion-text color="medium">
+          <small
+            >Data last refreshed:
+            {{ cfGamesDataTimestamp() | date: 'MMM d, y, h:mm a' }}</small
+          >
+        </ion-text>
+      </div>
+      }
+    </div>
+  </ion-card>
+</ion-content>

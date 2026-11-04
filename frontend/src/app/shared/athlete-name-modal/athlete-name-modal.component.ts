@@ -18,7 +18,7 @@ import {
   IonSearchbar,
   IonList,
   IonItem,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 
 @Component({
   selector: 'app-athlete-name-modal',

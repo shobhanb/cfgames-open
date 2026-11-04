@@ -22,8 +22,8 @@ cp /root/cfgames-open/backend/database.db /root/backups/database-backup-`date +%
 # 
 # 3. Replace "/path/to/this/script/" with the actual path to this script
 # 
-# Example for this project (assuming script is in /root/deccan-throwdown/scripts/):
-#    0 2 * * * /root/deccan-throwdown/scripts/backup-db.sh
+# Example for this project (assuming script is in /root/cfgames-open/scripts/):
+#    0 2 * * * /root/cfgames-open/scripts/backup-db.sh
 # 
 # TIMEZONE CONSIDERATIONS (IMPORTANT FOR DIGITALOCEAN DROPLETS):
 # - Cron times are based on the server's local timezone, not GMT/UTC
@@ -33,7 +33,7 @@ cp /root/cfgames-open/backend/database.db /root/backups/database-backup-`date +%
 # - Available timezones: timedatectl list-timezones
 # 
 # Note: Make sure the script has execute permissions:
-#    chmod +x /root/deccan-throwdown/scripts/backup-db.sh
+#    chmod +x /root/cfgames-open/scripts/backup-db.sh
 # 
 # To view current crontab entries:
 #    crontab -l

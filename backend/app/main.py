@@ -47,14 +47,21 @@ async def lifespan(_: FastAPI) -> AsyncGenerator:
         async with session_manager.connect() as conn:
             await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
+    else:
+        async with session_manager.connect() as conn:
+            await conn.run_sync(Base.metadata.create_all)
 
     yield
 
 
-app_configs: dict[str, Any] = {"debug": True, "title": "CF Games Community Cup API", "lifespan": lifespan}
-
 ENVIRONMENT = env_settings.environment
 DEV_ENVIRONMENTS = {"local", "dev", "test"}
+
+app_configs: dict[str, Any] = {
+    "debug": ENVIRONMENT in DEV_ENVIRONMENTS,
+    "title": "CF Games Community Cup API",
+    "lifespan": lifespan,
+}
 if ENVIRONMENT not in DEV_ENVIRONMENTS:
     app_configs["openapi_url"] = None
 
@@ -82,7 +89,13 @@ app.include_router(affiliate_config_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[url_settings.frontend_url],
+    allow_origins=[
+        url_settings.frontend_url,
+        "http://localhost:8100",
+        "http://127.0.0.1:8100",
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

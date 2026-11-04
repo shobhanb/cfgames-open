@@ -1,4 +1,7 @@
 <ion-app>
   <app-toast></app-toast>
-  <ion-router-outlet></ion-router-outlet>
+  <ion-router-outlet
+    [animated]="pageAnimationsEnabled && !suppressPageAnimationForHistoryNav"
+    [swipeGesture]="false"
+  ></ion-router-outlet>
 </ion-app>
