@@ -1,165 +1,202 @@
 import {
+  ChangeDetectionStrategy,
   Component,
-  inject,
-  Input,
-  OnInit,
-  effect,
   computed,
-  signal,
+  effect,
+  inject,
+  input,
   numberAttribute,
+  signal,
+  untracked,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import {
+  IonButton,
   IonContent,
-  IonList,
+  IonIcon,
   IonItem,
   IonLabel,
-  IonSegment,
-  IonSegmentButton,
+  IonList,
   IonNote,
-  IonToolbar,
-  IonButton,
-  IonIcon,
-  IonCard,
-  IonCardHeader,
   IonRefresher,
   IonRefresherContent,
-  IonHeader,
-  IonBackButton,
-  IonButtons,
-  IonTitle,
-  IonCardContent,
-  IonCardSubtitle,
-  IonChip,
+  IonSegment,
+  IonSegmentButton,
+  IonSkeletonText,
 } from '@ionic/angular';
-import { EventService } from 'src/app/services/event.service';
-import { ToastService } from 'src/app/services/toast.service';
+import { addIcons } from 'ionicons';
+import { openOutline, trophyOutline } from 'ionicons/icons';
 import { apiLeaderboardScoreModel } from 'src/app/api/models';
 import { apiScoreService } from 'src/app/api/services';
-import { ScoreFilterService } from 'src/app/services/score-filter.service';
-import { TeamNamePipe } from 'src/app/pipes/team-name.pipe';
-import { addIcons } from 'ionicons';
-import { openOutline } from 'ionicons/icons';
-import { AuthService } from 'src/app/services/auth.service';
-import { ToolbarButtonsComponent } from 'src/app/shared/toolbar-buttons/toolbar-buttons.component';
 import { AppConfigService } from 'src/app/services/app-config.service';
+import {
+  apiErrorDetail,
+  apiErrorStatusText,
+} from 'src/app/services/api-call.util';
+import { AuthService } from 'src/app/services/auth.service';
+import { EventService } from 'src/app/services/event.service';
+import { ScoreFilterService } from 'src/app/services/score-filter.service';
+import { ToastService } from 'src/app/services/toast.service';
+import { EmptyStateComponent } from 'src/app/shared/empty-state/empty-state.component';
+import { PageHeaderComponent } from 'src/app/shared/page-header/page-header.component';
+import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.component';
+import { TeamNamePipe } from 'src/app/pipes/team-name.pipe';
 
 @Component({
   selector: 'app-leaderboard',
   templateUrl: './leaderboard.page.html',
   styleUrls: ['./leaderboard.page.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    IonTitle,
-    IonButtons,
-    IonBackButton,
-    IonHeader,
-    IonRefresherContent,
-    IonRefresher,
-    IonCardHeader,
-    IonCard,
-    IonIcon,
-    IonButton,
-    IonToolbar,
-    IonNote,
-    IonSegmentButton,
-    IonSegment,
-    IonLabel,
-    IonItem,
-    IonList,
-    IonContent,
+    PageToolbarComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
     TeamNamePipe,
-    ToolbarButtonsComponent,
-    IonCardContent,
-    IonCardSubtitle,
-    IonChip,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+    IonSegment,
+    IonSegmentButton,
+    IonLabel,
+    IonButton,
+    IonIcon,
+    IonList,
+    IonItem,
+    IonNote,
+    IonSkeletonText,
   ],
 })
-export class LeaderboardPage implements OnInit {
-  private eventService = inject(EventService);
-  private toastService = inject(ToastService);
-  private apiScore = inject(apiScoreService);
-  private config = inject(AppConfigService);
-  scoreFilter = inject(ScoreFilterService);
-  authService = inject(AuthService);
+export class LeaderboardPage {
+  private readonly eventService = inject(EventService);
+  private readonly toastService = inject(ToastService);
+  private readonly apiScore = inject(apiScoreService);
+  private readonly config = inject(AppConfigService);
+  readonly scoreFilter = inject(ScoreFilterService);
+  readonly authService = inject(AuthService);
 
-  dataLoaded = signal<boolean>(false);
-
-  @Input({ required: true, transform: numberAttribute }) year!: number;
-  @Input({ required: true, transform: numberAttribute }) ordinal!: number;
-
-  selectedTop3 = signal<boolean>(true);
-
-  ageCategories = computed(() => this.scoreFilter.getAgeCategories(this.year));
-
-  private event = computed<string | undefined>(() =>
-    this.eventService.eventMap().get(`${this.year}-${this.ordinal}`),
-  );
-  readonly title = computed<string>(() => `${this.event()} Leaderboard`);
-
-  readonly movementStandardsLink = computed<string>(() => {
-    return this.eventService.getEventCrossfitLink(this.event() || '25.1');
+  readonly year = input.required<number, string | number>({
+    transform: numberAttribute,
+  });
+  readonly ordinal = input.required<number, string | number>({
+    transform: numberAttribute,
   });
 
-  private leaderboard = signal<apiLeaderboardScoreModel[]>([]);
-  private filteredLeaderboard = computed<apiLeaderboardScoreModel[]>(() =>
-    this.leaderboard().filter(
-      (value: apiLeaderboardScoreModel) =>
-        value.gender === this.scoreFilter.filter().gender &&
-        value.age_category === this.scoreFilter.filter().ageCategory &&
-        (this.selectedTop3() ? value.affiliate_rank <= 3 : true),
-    ),
+  readonly selectedTop3 = signal(true);
+
+  readonly ageCategories = computed(() =>
+    this.scoreFilter.getAgeCategories(this.year()),
   );
 
-  leaderboardRX = computed(() =>
+  private readonly event = computed(
+    () => this.eventService.eventMap().get(`${this.year()}-${this.ordinal()}`),
+  );
+
+  readonly eventLabel = computed(() => this.event() ?? 'Event');
+
+  readonly movementStandardsLink = computed(() =>
+    this.eventService.getEventCrossfitLink(this.event() || '25.1'),
+  );
+
+  private readonly scores = rxResource({
+    params: () => ({
+      year: this.year(),
+      ordinal: this.ordinal(),
+      affiliateId: this.config.affiliateId,
+    }),
+    stream: ({ params }) =>
+      this.apiScore.getLeaderboardScoresScoreLeaderboardGet({
+        affiliate_id: params.affiliateId,
+        year: params.year,
+        ordinal: params.ordinal,
+      }),
+  });
+
+  readonly dataLoaded = computed(
+    () =>
+      this.scores.status() === 'resolved' || this.scores.status() === 'error',
+  );
+
+  private readonly leaderboard = computed(
+    () => this.scores.value() ?? ([] as apiLeaderboardScoreModel[]),
+  );
+
+  private readonly filteredLeaderboard = computed(() => {
+    const filter = this.scoreFilter.filter();
+    const top3Only = this.selectedTop3();
+    return this.leaderboard().filter(
+      (value) =>
+        value.gender === filter.gender &&
+        value.age_category === filter.ageCategory &&
+        (top3Only ? value.affiliate_rank <= 3 : true),
+    );
+  });
+
+  readonly leaderboardRX = computed(() =>
     this.filteredLeaderboard()
-      .filter(
-        (value: apiLeaderboardScoreModel) => value.affiliate_scaled === 'RX',
-      )
-      .sort(
-        (a: apiLeaderboardScoreModel, b: apiLeaderboardScoreModel) =>
-          a.affiliate_rank - b.affiliate_rank,
-      ),
+      .filter((value) => value.affiliate_scaled === 'RX')
+      .sort((a, b) => a.affiliate_rank - b.affiliate_rank),
   );
 
-  leaderboardScaled = computed(() =>
+  readonly leaderboardScaled = computed(() =>
     this.filteredLeaderboard()
-      .filter(
-        (value: apiLeaderboardScoreModel) =>
-          value.affiliate_scaled === 'Scaled',
-      )
-      .sort(
-        (a: apiLeaderboardScoreModel, b: apiLeaderboardScoreModel) =>
-          a.affiliate_rank - b.affiliate_rank,
-      ),
+      .filter((value) => value.affiliate_scaled === 'Scaled')
+      .sort((a, b) => a.affiliate_rank - b.affiliate_rank),
   );
 
-  private getData() {
-    this.apiScore
-      .getLeaderboardScoresScoreLeaderboardGet({
-        affiliate_id: this.config.affiliateId,
-        year: this.year,
-        ordinal: this.ordinal,
-      })
-      .subscribe({
-        next: (data: apiLeaderboardScoreModel[]) => {
-          this.leaderboard.set(data);
-          this.dataLoaded.set(true);
-        },
-        error: (err: any) => {
-          console.error(err);
-          this.toastService.showToast(
-            'Error fetching leaderboard scores: ' + err.error?.detail,
-            'danger',
-            null,
-            3000,
-          );
-        },
+  readonly podiumAthletes = computed(() =>
+    this.leaderboardRX()
+      .filter((a) => a.affiliate_rank <= 3)
+      .slice(0, 3),
+  );
+
+  readonly hasResults = computed(
+    () =>
+      this.leaderboardRX().length > 0 || this.leaderboardScaled().length > 0,
+  );
+
+  constructor() {
+    addIcons({ openOutline, trophyOutline });
+
+    effect(() => {
+      const year = this.year();
+      untracked(() => {
+        const filter = this.scoreFilter.filter();
+        const validCategory = this.scoreFilter.validateCategory(
+          filter.ageCategory,
+          year,
+        );
+        if (validCategory !== filter.ageCategory) {
+          this.scoreFilter.setFilter({ ageCategory: validCategory });
+        }
       });
+    });
+
+    effect(() => {
+      if (this.eventService.eventsLoaded() && !this.event()) {
+        this.toastService.show404();
+      }
+    });
+
+    effect(() => {
+      const err = this.scores.error();
+      if (!err) {
+        return;
+      }
+      console.error(err);
+      this.toastService.showError(
+        'Error fetching leaderboard scores: ' +
+          (apiErrorDetail(err) ||
+            apiErrorStatusText(err, 'Check backend is running.')),
+      );
+    });
   }
 
   handleRefresh(event: CustomEvent) {
-    this.dataLoaded.set(false);
-    this.getData();
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+    this.scores.reload();
     (event.target as HTMLIonRefresherElement).complete();
   }
 
@@ -176,25 +213,13 @@ export class LeaderboardPage implements OnInit {
     }
   }
 
-  constructor() {
-    addIcons({ openOutline });
-    effect(() => {
-      if (this.eventService.eventsLoaded() && !this.event()) {
-        this.toastService.show404();
-      }
-    });
+  categoryLabel(category: string): string {
+    return category.replace('Masters ', '');
   }
 
-  ngOnInit() {
-    const filter = this.scoreFilter.filter();
-    const validCategory = this.scoreFilter.validateCategory(
-      filter.ageCategory,
-      this.year,
+  isCurrentUser(item: apiLeaderboardScoreModel): boolean {
+    return (
+      item.crossfit_id === this.authService.userCustomClaims()?.crossfit_id
     );
-    if (validCategory !== filter.ageCategory) {
-      this.scoreFilter.setFilter({ ageCategory: validCategory });
-    }
-
-    this.getData();
   }
 }

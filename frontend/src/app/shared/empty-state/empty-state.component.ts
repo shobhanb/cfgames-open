@@ -5,6 +5,7 @@ import {
   barbellOutline,
   cameraOutline,
   peopleOutline,
+  trophyOutline,
 } from 'ionicons/icons';
 
 @Component({
@@ -19,6 +20,6 @@ export class EmptyStateComponent {
   message = input.required<string>();
 
   constructor() {
-    addIcons({ barbellOutline, cameraOutline, peopleOutline });
+    addIcons({ barbellOutline, cameraOutline, peopleOutline, trophyOutline });
   }
 }

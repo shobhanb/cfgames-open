@@ -1,126 +1,261 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
-  Input,
+  input,
   numberAttribute,
-  OnInit,
   signal,
+  untracked,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import {
-  IonContent,
-  IonToolbar,
-  IonSegment,
-  IonSegmentButton,
-  IonLabel,
-  IonList,
-  IonItem,
   IonAccordion,
   IonAccordionGroup,
-  IonCard,
+  IonChip,
+  IonContent,
+  IonItem,
+  IonLabel,
+  IonList,
   IonRefresher,
   IonRefresherContent,
-  IonSkeletonText,
-  IonHeader,
-  IonBackButton,
-  IonButtons,
-  IonTitle,
+  IonSegment,
+  IonSegmentButton,
   IonSelect,
   IonSelectOption,
-  IonCardHeader,
-  IonCardContent,
-  IonChip,
-  IonCardSubtitle,
+  IonSkeletonText,
 } from '@ionic/angular';
-import { EventService } from 'src/app/services/event.service';
-import { apiScoreService } from 'src/app/api/services';
-import { ScoreFilterService } from 'src/app/services/score-filter.service';
+import { addIcons } from 'ionicons';
+import { trophyOutline } from 'ionicons/icons';
 import { apiIndividualScoreModel } from 'src/app/api/models';
-import { GetIndividualScoresScoreIndividualGet$Params } from 'src/app/api/fn/score/get-individual-scores-score-individual-get';
-import { HelperFunctionsService } from 'src/app/services/helper-functions.service';
-import { TeamNamePipe } from '../../../../pipes/team-name.pipe';
-import { AuthService } from 'src/app/services/auth.service';
-import { ToastService } from 'src/app/services/toast.service';
-import { ToolbarButtonsComponent } from 'src/app/shared/toolbar-buttons/toolbar-buttons.component';
+import { apiScoreService } from 'src/app/api/services';
+import {
+  apiErrorDetail,
+  apiErrorStatusText,
+} from 'src/app/services/api-call.util';
 import { AppConfigService } from 'src/app/services/app-config.service';
+import { AuthService } from 'src/app/services/auth.service';
+import { EventService } from 'src/app/services/event.service';
+import { HelperFunctionsService } from 'src/app/services/helper-functions.service';
+import { ScoreFilterService } from 'src/app/services/score-filter.service';
+import { ToastService } from 'src/app/services/toast.service';
+import { EmptyStateComponent } from 'src/app/shared/empty-state/empty-state.component';
+import { PageHeaderComponent } from 'src/app/shared/page-header/page-header.component';
+import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.component';
+import { TeamNamePipe } from 'src/app/pipes/team-name.pipe';
 
 @Component({
   selector: 'app-individual-scores',
   templateUrl: './individual-scores.page.html',
   styleUrls: ['./individual-scores.page.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    IonCardSubtitle,
-    IonTitle,
-    IonButtons,
-    IonBackButton,
-    IonHeader,
-    IonRefresherContent,
-    IonRefresher,
-    IonCard,
-    IonItem,
-    IonList,
-    IonLabel,
-    IonSegmentButton,
-    IonSegment,
-    IonContent,
-    IonAccordion,
-    IonAccordionGroup,
-    IonToolbar,
+    PageToolbarComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
     TeamNamePipe,
-    IonSkeletonText,
-    ToolbarButtonsComponent,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+    IonSegment,
+    IonSegmentButton,
+    IonLabel,
     IonSelect,
     IonSelectOption,
-    IonCardHeader,
-    IonCardContent,
+    IonList,
+    IonItem,
     IonChip,
+    IonAccordion,
+    IonAccordionGroup,
+    IonSkeletonText,
   ],
 })
-export class IndividualScoresPage implements OnInit {
-  private eventService = inject(EventService);
-  private apiScore = inject(apiScoreService);
-  private helperFunctions = inject(HelperFunctionsService);
-  private toastService = inject(ToastService);
-  private authService = inject(AuthService);
-  private config = inject(AppConfigService);
+export class IndividualScoresPage {
+  private readonly eventService = inject(EventService);
+  private readonly apiScore = inject(apiScoreService);
+  private readonly helperFunctions = inject(HelperFunctionsService);
+  private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
+  private readonly config = inject(AppConfigService);
+  readonly scoreFilter = inject(ScoreFilterService);
 
-  userCrossfitId = computed(
+  readonly year = input.required<number, string | number>({
+    transform: numberAttribute,
+  });
+  readonly ordinal = input.required<number, string | number>({
+    transform: numberAttribute,
+  });
+
+  readonly expandedAccordions = signal<string[]>([]);
+  private readonly defaultTeamApplied = signal(false);
+
+  readonly userCrossfitId = computed(
     () => this.authService.userCustomClaims()?.crossfit_id,
   );
 
-  scoreFilter = inject(ScoreFilterService);
-
-  @Input({ required: true, transform: numberAttribute }) year!: number;
-  @Input({ required: true, transform: numberAttribute }) ordinal!: number;
-
-  ageCategories = computed(() => this.scoreFilter.getAgeCategories(this.year));
-
-  private event = computed<string | undefined>(() => {
-    if (this.ordinal == 0) {
-      return `${this.year} Total`;
-    } else {
-      return this.eventService.eventMap().get(`${this.year}-${this.ordinal}`);
-    }
-  });
-  readonly title = computed<string>(() => `${this.event()} Scores`);
-
-  teamSectionTitle = computed(
-    () =>
-      this.scoreFilter.filter().team.replace(/^\s*\d+\.?\s*/, '') +
-      ' - ' +
-      this.scoreFilter.filter().gender +
-      ' - ' +
-      this.scoreFilter.filter().ageCategory,
+  readonly ageCategories = computed(() =>
+    this.scoreFilter.getAgeCategories(this.year()),
   );
 
-  readonly teamsList = computed<string[]>(() => [
+  private readonly event = computed(() => {
+    if (this.ordinal() === 0) {
+      return `${this.year()} Total`;
+    }
+    return this.eventService.eventMap().get(`${this.year()}-${this.ordinal()}`);
+  });
+
+  readonly eventLabel = computed(() => this.event() ?? 'Event');
+
+  readonly filterSubtitle = computed(() => {
+    const filter = this.scoreFilter.filter();
+    const team = filter.team.replace(/^\s*\d+\.?\s*/, '');
+    return `${team} · ${filter.gender} · ${filter.ageCategory}`;
+  });
+
+  private readonly scores = rxResource({
+    params: () => ({
+      year: this.year(),
+      ordinal: this.ordinal(),
+      affiliateId: this.config.affiliateId,
+    }),
+    stream: ({ params }) =>
+      this.apiScore.getIndividualScoresScoreIndividualGet({
+        affiliate_id: params.affiliateId,
+        year: params.year,
+        ordinal: params.ordinal > 0 ? params.ordinal : null,
+      }),
+  });
+
+  readonly dataLoaded = computed(
+    () =>
+      this.scores.status() === 'resolved' || this.scores.status() === 'error',
+  );
+
+  private readonly allScores = computed(
+    () => this.scores.value() ?? ([] as apiIndividualScoreModel[]),
+  );
+
+  readonly teamsList = computed(() => [
     'All',
-    ...this.scores()
-      .map((value: apiIndividualScoreModel) => value.team_name)
+    ...this.allScores()
+      .map((value) => value.team_name)
       .filter(this.helperFunctions.filterUnique)
       .sort(),
   ]);
+
+  private readonly filteredScores = computed(() => {
+    const filter = this.scoreFilter.filter();
+    return this.allScores()
+      .filter(
+        (value) =>
+          value.gender === filter.gender &&
+          value.age_category === filter.ageCategory &&
+          (filter.team === 'All' || value.team_name === filter.team),
+      )
+      .sort((a, b) => {
+        if (a.total_individual_score === b.total_individual_score) {
+          return a.name.localeCompare(b.name);
+        }
+        return b.total_individual_score - a.total_individual_score;
+      });
+  });
+
+  readonly aggregatedScores = computed(() => {
+    const scoreMap = new Map<number, apiIndividualScoreModel>();
+
+    for (const score of this.filteredScores()) {
+      const existing = scoreMap.get(score.crossfit_id);
+      if (!existing) {
+        scoreMap.set(score.crossfit_id, { ...score });
+        continue;
+      }
+      existing.participation_score += score.participation_score;
+      existing.top3_score += score.top3_score;
+      existing.judge_score += score.judge_score;
+      existing.attendance_score += score.attendance_score;
+      existing.appreciation_score += score.appreciation_score;
+      existing.rookie_score += score.rookie_score;
+      existing.total_individual_score += score.total_individual_score;
+    }
+
+    return Array.from(scoreMap.values()).sort((a, b) => {
+      if (a.total_individual_score === b.total_individual_score) {
+        return a.name.localeCompare(b.name);
+      }
+      return b.total_individual_score - a.total_individual_score;
+    });
+  });
+
+  readonly podiumAthletes = computed(() =>
+    this.aggregatedScores().slice(0, 3),
+  );
+
+  readonly hasResults = computed(() => this.aggregatedScores().length > 0);
+
+  constructor() {
+    addIcons({ trophyOutline });
+
+    effect(() => {
+      const year = this.year();
+      untracked(() => {
+        const filter = this.scoreFilter.filter();
+        const validCategory = this.scoreFilter.validateCategory(
+          filter.ageCategory,
+          year,
+        );
+        if (validCategory !== filter.ageCategory) {
+          this.scoreFilter.setFilter({ ageCategory: validCategory });
+        }
+      });
+    });
+
+    effect(() => {
+      const data = this.scores.value();
+      if (!data || this.defaultTeamApplied()) {
+        return;
+      }
+      const userTeam = data.find(
+        (row) => row.crossfit_id === this.userCrossfitId(),
+      )?.team_name;
+      const teams = [
+        'All',
+        ...data
+          .map((row) => row.team_name)
+          .filter(this.helperFunctions.filterUnique),
+      ];
+      if (userTeam && teams.includes(userTeam)) {
+        this.scoreFilter.setFilter({ team: userTeam });
+      } else {
+        this.scoreFilter.setFilter({ team: 'All' });
+      }
+      this.defaultTeamApplied.set(true);
+    });
+
+    effect(() => {
+      const err = this.scores.error();
+      if (!err) {
+        return;
+      }
+      console.error(err);
+      this.toastService.showError(
+        'Error fetching individual scores: ' +
+          (apiErrorDetail(err) ||
+            apiErrorStatusText(err, 'Check backend is running.')),
+      );
+    });
+  }
+
+  handleRefresh(event: CustomEvent) {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+    this.expandedAccordions.set([]);
+    this.defaultTeamApplied.set(false);
+    this.scores.reload();
+    (event.target as HTMLIonRefresherElement).complete();
+  }
 
   onSelectionChanged(
     event: CustomEvent,
@@ -133,113 +268,27 @@ export class IndividualScoresPage implements OnInit {
     } else if (type === 'team') {
       this.scoreFilter.setFilter({ team: event.detail.value });
     }
-    this.expandedAccordions = [];
+    this.expandedAccordions.set([]);
   }
 
-  private scores = signal<apiIndividualScoreModel[]>([]);
-
-  readonly filteredScores = computed<apiIndividualScoreModel[]>(() =>
-    this.scores()
-      .filter(
-        (value: apiIndividualScoreModel) =>
-          value.gender === this.scoreFilter.filter().gender &&
-          value.age_category === this.scoreFilter.filter().ageCategory &&
-          (this.scoreFilter.filter().team === 'All' ||
-            value.team_name === this.scoreFilter.filter().team),
-      )
-      .sort((a: apiIndividualScoreModel, b: apiIndividualScoreModel) => {
-        if (a.total_individual_score === b.total_individual_score) {
-          return a.name > b.name ? 1 : -1;
-        } else {
-          return b.total_individual_score - a.total_individual_score;
-        }
-      }),
-  );
-
-  readonly aggregatedScores = computed<apiIndividualScoreModel[]>(() => {
-    const scoreMap = new Map<number, apiIndividualScoreModel>();
-
-    this.filteredScores().forEach((score: apiIndividualScoreModel) => {
-      const existingScore = scoreMap.get(score.crossfit_id);
-
-      if (!existingScore) {
-        scoreMap.set(score.crossfit_id, { ...score });
-      } else {
-        existingScore.participation_score += score.participation_score;
-        existingScore.top3_score += score.top3_score;
-        existingScore.judge_score += score.judge_score;
-        existingScore.attendance_score += score.attendance_score;
-        existingScore.appreciation_score += score.appreciation_score;
-        existingScore.rookie_score += score.rookie_score;
-        existingScore.total_individual_score += score.total_individual_score;
-      }
-    });
-
-    return Array.from(scoreMap.values()).sort(
-      (a: apiIndividualScoreModel, b: apiIndividualScoreModel) => {
-        if (a.total_individual_score === b.total_individual_score) {
-          return a.name > b.name ? 1 : -1;
-        } else {
-          return b.total_individual_score - a.total_individual_score;
-        }
-      },
-    );
-  });
-
-  expandedAccordions: string[] = [];
-  dataLoaded = signal<boolean>(false);
-
-  getData() {
-    const params: GetIndividualScoresScoreIndividualGet$Params = {
-      affiliate_id: this.config.affiliateId,
-      year: this.year,
-      ordinal: this.ordinal > 0 ? this.ordinal : null,
-    };
-    this.apiScore.getIndividualScoresScoreIndividualGet(params).subscribe({
-      next: (value: apiIndividualScoreModel[]) => {
-        this.scores.set(value);
-        this.dataLoaded.set(true);
-
-        const userTeam = value.find(
-          (value: apiIndividualScoreModel) =>
-            value.crossfit_id === this.userCrossfitId(),
-        )?.team_name;
-
-        if (!!userTeam && this.teamsList().includes(userTeam)) {
-          this.scoreFilter.setFilter({ team: userTeam });
-        } else {
-          this.scoreFilter.setFilter({ team: 'All' });
-        }
-      },
-      error: (err: any) => {
-        console.error(err);
-        this.toastService.showToast(
-          'Error fetching individual scores: ' + err.error?.detail,
-          'danger',
-          null,
-          3000,
-        );
-      },
-    });
+  categoryLabel(category: string): string {
+    return category.replace('Masters ', '');
   }
 
-  handleRefresh(event: CustomEvent) {
-    this.dataLoaded.set(false);
-    this.getData();
-    (event.target as HTMLIonRefresherElement).complete();
+  isCurrentUser(crossfitId: number): boolean {
+    return crossfitId === this.userCrossfitId();
   }
 
-  constructor() {}
-
-  ngOnInit() {
-    const filter = this.scoreFilter.filter();
-    const validCategory = this.scoreFilter.validateCategory(
-      filter.ageCategory,
-      this.year,
-    );
-    if (validCategory !== filter.ageCategory) {
-      this.scoreFilter.setFilter({ ageCategory: validCategory });
-    }
-    this.getData();
+  breakdown(
+    score: apiIndividualScoreModel,
+  ): { label: string; value: number }[] {
+    return [
+      { label: 'Participation', value: score.participation_score },
+      { label: 'Top 3', value: score.top3_score },
+      { label: 'Judge', value: score.judge_score },
+      { label: 'Attendance', value: score.attendance_score },
+      { label: 'Appreciation', value: score.appreciation_score },
+      { label: 'Rookie of the Year', value: score.rookie_score },
+    ].filter((row) => row.value);
   }
 }

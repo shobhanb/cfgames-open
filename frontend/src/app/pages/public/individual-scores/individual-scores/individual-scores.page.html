@@ -1,172 +1,157 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="individual-scores"></ion-back-button>
-    </ion-buttons>
-    <ion-title>{{ title() }}</ion-title>
-    <app-toolbar-buttons slot="end"></app-toolbar-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-page-toolbar
+  title="Scores"
+  [showMenuButton]="false"
+  backHref="/individual-scores"
+></app-page-toolbar>
 
-<ion-content>
+<ion-content class="page-with-tabs">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <ion-card class="filter-card">
-    <ion-card-header>
-      <ion-card-subtitle>Filters</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="filter-section">
-        <ion-label class="filter-label">Gender</ion-label>
-        <ion-segment
-          [value]="scoreFilter.filter().gender"
-          (ionChange)="onSelectionChanged($event, 'gender')"
-        >
-          <ion-segment-button value="M">
-            <ion-label>Male</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="F">
-            <ion-label>Female</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </div>
+  <app-page-header
+    title="Individual Scores"
+    [subtitle]="eventLabel()"
+  ></app-page-header>
 
-      <div class="filter-section">
-        <ion-label class="filter-label">Age Category</ion-label>
-        <ion-segment
-          [value]="scoreFilter.filter().ageCategory"
-          (ionChange)="onSelectionChanged($event, 'ageCategory')"
-        >
-          @for (category of ageCategories(); track category) {
-          <ion-segment-button [value]="category">
-            <ion-label>{{ category.replace("Masters ", "") }}</ion-label>
-          </ion-segment-button>
-          }
-        </ion-segment>
-      </div>
+  @if (dataLoaded()) {
+  <div class="filter-bar dt-card-scoreboard">
+    <div class="filter-section">
+      <ion-label class="filter-label">Gender</ion-label>
+      <ion-segment
+        [value]="scoreFilter.filter().gender"
+        (ionChange)="onSelectionChanged($event, 'gender')"
+      >
+        <ion-segment-button value="M">
+          <ion-label>Male</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="F">
+          <ion-label>Female</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </div>
 
-      <div class="filter-section">
-        <ion-select
-          label="Team"
-          labelPlacement="floating"
-          [value]="scoreFilter.filter().team"
-          (ionChange)="onSelectionChanged($event, 'team')"
-          interface="popover"
-          fill="outline"
-        >
-          @for (team of teamsList(); track $index) {
-          <ion-select-option [value]="team"
-            >{{ team | teamName }}</ion-select-option
-          >
-          }
-        </ion-select>
-      </div>
-    </ion-card-content>
-  </ion-card>
+    <div class="filter-section">
+      <ion-label class="filter-label">Age Category</ion-label>
+      <ion-segment
+        [value]="scoreFilter.filter().ageCategory"
+        (ionChange)="onSelectionChanged($event, 'ageCategory')"
+        scrollable="true"
+      >
+        @for (category of ageCategories(); track category) {
+        <ion-segment-button [value]="category">
+          <ion-label>{{ categoryLabel(category) }}</ion-label>
+        </ion-segment-button>
+        }
+      </ion-segment>
+    </div>
 
-  <div class="section-header">
-    <h2 class="section-title">{{ teamSectionTitle() }}</h2>
+    <div class="filter-section">
+      <ion-select
+        label="Team"
+        labelPlacement="stacked"
+        [value]="scoreFilter.filter().team"
+        (ionChange)="onSelectionChanged($event, 'team')"
+        interface="popover"
+      >
+        @for (team of teamsList(); track team) {
+        <ion-select-option [value]="team">{{
+          team | teamName
+        }}</ion-select-option>
+        }
+      </ion-select>
+    </div>
   </div>
 
-  <ion-card class="scores-card">
-    @if (dataLoaded()) {
-    <ion-list>
-      @for (score of aggregatedScores(); track score.crossfit_id) {
-      <ion-accordion-group [value]="expandedAccordions" [multiple]="true">
-        <ion-accordion [value]="score.crossfit_id">
-          <ion-item slot="header" class="score-row" lines="full">
-            <div class="score-header">
-              <div class="score-rank">{{ $index + 1 }}</div>
-              <ion-label
-                class="athlete-name"
-                [class.current-user]="score.crossfit_id === userCrossfitId()"
-              >
-                {{ score.name }}
-              </ion-label>
-            </div>
-            <ion-chip color="secondary" class="score-chip">
-              <ion-label>{{ score.total_individual_score }}</ion-label>
-            </ion-chip>
-          </ion-item>
-          <div class="accordion-content" slot="content">
-            <ion-list>
-              @if (score.participation_score) {
-              <ion-item lines="none">
-                <ion-label>Participation</ion-label>
-                <ion-chip size="small" color="tertiary">
-                  <ion-label>{{ score.participation_score }}</ion-label>
-                </ion-chip>
-              </ion-item>
-              } @if (score.top3_score) {
-              <ion-item lines="none">
-                <ion-label>Top 3</ion-label>
-                <ion-chip size="small" color="tertiary">
-                  <ion-label>{{ score.top3_score }}</ion-label>
-                </ion-chip>
-              </ion-item>
-              } @if (score.judge_score) {
-              <ion-item lines="none">
-                <ion-label>Judge</ion-label>
-                <ion-chip size="small" color="tertiary">
-                  <ion-label>{{ score.judge_score }}</ion-label>
-                </ion-chip>
-              </ion-item>
-              } @if (score.attendance_score) {
-              <ion-item lines="none">
-                <ion-label>Attendance</ion-label>
-                <ion-chip size="small" color="tertiary">
-                  <ion-label>{{ score.attendance_score }}</ion-label>
-                </ion-chip>
-              </ion-item>
-              } @if (score.appreciation_score) {
-              <ion-item lines="none">
-                <ion-label>Appreciation</ion-label>
-                <ion-chip size="small" color="tertiary">
-                  <ion-label>{{ score.appreciation_score }}</ion-label>
-                </ion-chip>
-              </ion-item>
-              } @if (score.rookie_score) {
-              <ion-item lines="none">
-                <ion-label>Rookie of the Year</ion-label>
-                <ion-chip size="small" color="tertiary">
-                  <ion-label>{{ score.rookie_score }}</ion-label>
-                </ion-chip>
-              </ion-item>
-              }
-            </ion-list>
-          </div>
-        </ion-accordion>
-      </ion-accordion-group>
-      }
-    </ion-list>
-    } @else {
-    <ion-list>
-      @for (item of [0,1,2,3,4]; track $index) {
-      <ion-item class="score-row" lines="full">
-        <div class="score-header">
-          <ion-skeleton-text
-            [animated]="true"
-            style="
-              width: 24px;
-              height: 24px;
-              border-radius: 6px;
-              margin-right: 12px;
-            "
-          ></ion-skeleton-text>
-          <ion-skeleton-text
-            [animated]="true"
-            style="width: 140px; height: 18px"
-          ></ion-skeleton-text>
-        </div>
-        <ion-skeleton-text
-          [animated]="true"
-          style="width: 50px; height: 28px; border-radius: 14px"
-        ></ion-skeleton-text>
-      </ion-item>
-      }
-    </ion-list>
+  @if (podiumAthletes().length > 0) {
+  <div class="podium">
+    @for (athlete of podiumAthletes(); track athlete.crossfit_id; let i =
+    $index) {
+    <div class="podium-slot" [class]="'podium-rank-' + (i + 1)">
+      <span
+        class="stat-badge"
+        [class.rank-gold]="i === 0"
+        [class.rank-silver]="i === 1"
+        [class.rank-bronze]="i === 2"
+        >{{ i + 1 }}</span
+      >
+      <strong [class.current-user]="isCurrentUser(athlete.crossfit_id)">{{
+        athlete.name
+      }}</strong>
+      <span class="podium-score score-value">{{
+        athlete.total_individual_score
+      }}</span>
+    </div>
     }
-  </ion-card>
+  </div>
+  }
+
+  <p class="section-title">{{ filterSubtitle() }}</p>
+
+  @if (!hasResults()) {
+  <app-empty-state
+    icon="trophy-outline"
+    message="No athletes match these filters"
+  ></app-empty-state>
+  } @else {
+  <ion-list [inset]="true" class="dt-card-scoreboard scoreboard-list">
+    <ion-accordion-group
+      [multiple]="true"
+      [value]="expandedAccordions()"
+      (ionChange)="expandedAccordions.set($any($event).detail.value || [])"
+    >
+      @for (score of aggregatedScores(); track score.crossfit_id; let i =
+      $index) {
+      <ion-accordion [value]="'' + score.crossfit_id">
+        <ion-item slot="header" class="leaderboard-row" lines="full">
+          <div slot="start" class="rank-cell">
+            <span
+              class="stat-badge"
+              [class.rank-gold]="i === 0"
+              [class.rank-silver]="i === 1"
+              [class.rank-bronze]="i === 2"
+              >{{ i + 1 }}</span
+            >
+          </div>
+          <ion-label>
+            <h2 [class.current-user]="isCurrentUser(score.crossfit_id)">
+              <strong>{{ score.name }}</strong>
+            </h2>
+            <p>{{ score.team_name | teamName }}</p>
+          </ion-label>
+          <ion-chip slot="end" class="score-chip">
+            <ion-label class="score-value">{{
+              score.total_individual_score
+            }}</ion-label>
+          </ion-chip>
+        </ion-item>
+        <div class="accordion-content" slot="content">
+          <ion-list>
+            @for (row of breakdown(score); track row.label) {
+            <ion-item lines="none">
+              <ion-label>{{ row.label }}</ion-label>
+              <ion-chip size="small" color="medium">
+                <ion-label class="score-value">{{ row.value }}</ion-label>
+              </ion-chip>
+            </ion-item>
+            }
+          </ion-list>
+        </div>
+      </ion-accordion>
+      }
+    </ion-accordion-group>
+  </ion-list>
+  }
+  } @else {
+  <ion-list [inset]="true">
+    @for (item of [1, 2, 3, 4, 5]; track $index) {
+    <ion-item>
+      <ion-skeleton-text
+        [animated]="true"
+        style="width: 100%; height: 48px"
+      ></ion-skeleton-text>
+    </ion-item>
+    }
+  </ion-list>
+  }
 </ion-content>

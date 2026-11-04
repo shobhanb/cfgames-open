@@ -1,160 +1,185 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="leaderboard"></ion-back-button>
-    </ion-buttons>
-    <ion-title>{{ title() }}</ion-title>
-    <app-toolbar-buttons slot="end"></app-toolbar-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-page-toolbar
+  title="Leaderboard"
+  [showMenuButton]="false"
+  backHref="/leaderboard"
+></app-page-toolbar>
 
-<ion-content>
+<ion-content class="page-with-tabs">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <ion-card class="filter-card">
-    <ion-card-header>
-      <ion-card-subtitle>Filters</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="filter-section">
-        <ion-label class="filter-label">Gender</ion-label>
-        <ion-segment
-          [value]="scoreFilter.filter().gender"
-          (ionChange)="onSelectionChanged($event, 'gender')"
-        >
-          <ion-segment-button value="M">
-            <ion-label>Male</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="F">
-            <ion-label>Female</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </div>
+  <app-page-header
+    title="Scoreboard"
+    [subtitle]="eventLabel()"
+  ></app-page-header>
 
-      <div class="filter-section">
-        <ion-label class="filter-label">Age Category</ion-label>
-        <ion-segment
-          [value]="scoreFilter.filter().ageCategory"
-          (ionChange)="onSelectionChanged($event, 'ageCategory')"
-        >
-          @for (category of ageCategories(); track category) {
-          <ion-segment-button [value]="category">
-            <ion-label>{{ category.replace("Masters ", "") }}</ion-label>
-          </ion-segment-button>
-          }
-        </ion-segment>
-      </div>
-
-      <div class="filter-section">
-        <ion-label class="filter-label">Results</ion-label>
-        <ion-segment
-          value="Top3"
-          (ionChange)="onSelectionChanged($event, 'top3')"
-        >
-          <ion-segment-button value="Top3">
-            <ion-label>Top 3</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="All">
-            <ion-label>All</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </div>
-
-      <ion-button
-        expand="block"
-        fill="none"
-        size="small"
-        [href]="movementStandardsLink()"
-        target="_blank"
-        class="standards-button"
+  @if (dataLoaded()) {
+  <div class="filter-bar dt-card-scoreboard">
+    <div class="filter-section">
+      <ion-label class="filter-label">Gender</ion-label>
+      <ion-segment
+        [value]="scoreFilter.filter().gender"
+        (ionChange)="onSelectionChanged($event, 'gender')"
       >
-        <ion-icon slot="start" name="open-outline"></ion-icon>
-        Movement Standards
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
+        <ion-segment-button value="M">
+          <ion-label>Male</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="F">
+          <ion-label>Female</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </div>
 
-  @if (dataLoaded()) { @if (leaderboardRX().length > 0) {
-  <div class="section-header">
-    <h2 class="section-title">RX</h2>
+    <div class="filter-section">
+      <ion-label class="filter-label">Age Category</ion-label>
+      <ion-segment
+        [value]="scoreFilter.filter().ageCategory"
+        (ionChange)="onSelectionChanged($event, 'ageCategory')"
+        scrollable="true"
+      >
+        @for (category of ageCategories(); track category) {
+        <ion-segment-button [value]="category">
+          <ion-label>{{ categoryLabel(category) }}</ion-label>
+        </ion-segment-button>
+        }
+      </ion-segment>
+    </div>
+
+    <div class="filter-section">
+      <ion-label class="filter-label">Results</ion-label>
+      <ion-segment
+        [value]="selectedTop3() ? 'Top3' : 'All'"
+        (ionChange)="onSelectionChanged($event, 'top3')"
+      >
+        <ion-segment-button value="Top3">
+          <ion-label>Top 3</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="All">
+          <ion-label>All</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </div>
+
+    <ion-button
+      expand="block"
+      fill="clear"
+      size="small"
+      [href]="movementStandardsLink()"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="standards-button"
+    >
+      <ion-icon slot="start" name="open-outline"></ion-icon>
+      Movement Standards
+    </ion-button>
   </div>
 
-  <ion-card class="scores-card">
-    <ion-list>
-      @for (item of leaderboardRX(); track $index) {
-      <ion-item class="score-row" lines="full">
-        <div class="score-header">
-          <div class="score-rank" [class.podium]="item.affiliate_rank <= 3">
-            {{ item.affiliate_rank }}
-          </div>
-          <div class="athlete-details">
-            <ion-label
-              class="athlete-name"
-              [class.current-user]="item.crossfit_id === authService.userCustomClaims()?.crossfit_id"
-            >
-              {{ item.name }}
-            </ion-label>
-            <ion-note class="team-note">
-              {{ item.team_name | teamName }}
-            </ion-note>
-          </div>
-        </div>
-        <div class="score-info">
-          <ion-chip color="secondary" class="score-chip">
-            <ion-label>{{ item.score_display }}</ion-label>
-          </ion-chip>
-          @if (item.tiebreak_ms) {
-          <ion-note class="tiebreak-note"
-            >Tiebreak: {{ item.tiebreak_ms }}</ion-note
-          >
-          }
-        </div>
-      </ion-item>
-      }
-    </ion-list>
-  </ion-card>
-  } @if (leaderboardScaled().length > 0) {
-  <div class="section-header">
-    <h2 class="section-title">Scaled</h2>
+  @if (podiumAthletes().length > 0) {
+  <div class="podium">
+    @for (athlete of podiumAthletes(); track athlete.crossfit_id) {
+    <div
+      class="podium-slot"
+      [class]="'podium-rank-' + athlete.affiliate_rank"
+    >
+      <span
+        class="stat-badge"
+        [class.rank-gold]="athlete.affiliate_rank === 1"
+        [class.rank-silver]="athlete.affiliate_rank === 2"
+        [class.rank-bronze]="athlete.affiliate_rank === 3"
+        >{{ athlete.affiliate_rank }}</span
+      >
+      <strong [class.current-user]="isCurrentUser(athlete)">{{
+        athlete.name
+      }}</strong>
+      <span class="podium-score score-value">{{ athlete.score_display }}</span>
+    </div>
+    }
   </div>
+  }
 
-  <ion-card class="scores-card">
-    <ion-list>
-      @for (item of leaderboardScaled(); track $index) {
-      <ion-item class="score-row" lines="full">
-        <div class="score-header">
-          <div class="score-rank" [class.podium]="item.affiliate_rank <= 3">
-            {{ item.affiliate_rank }}
-          </div>
-          <div class="athlete-details">
-            <ion-label
-              class="athlete-name"
-              [class.current-user]="item.crossfit_id === authService.userCustomClaims()?.crossfit_id"
-            >
-              {{ item.name }}
-            </ion-label>
-            <ion-note class="team-note">
-              {{ item.team_name | teamName }}
-            </ion-note>
-          </div>
-        </div>
-        <div class="score-info">
-          <ion-chip color="secondary" class="score-chip">
-            <ion-label>{{ item.score_display }}</ion-label>
-          </ion-chip>
-          @if (item.tiebreak_ms) {
-          <ion-note class="tiebreak-note"
-            >Tiebreak: {{ item.tiebreak_ms }}</ion-note
-          >
-          }
-        </div>
-      </ion-item>
-      }
-    </ion-list>
-  </ion-card>
-  } } @else {
-  <!-- Skeleton -->
+  @if (!hasResults()) {
+  <app-empty-state
+    icon="trophy-outline"
+    message="No ranked athletes for these filters yet"
+  ></app-empty-state>
+  } @else {
+  @if (leaderboardRX().length > 0) {
+  <h2 class="section-title">RX</h2>
+  <ion-list [inset]="true" class="dt-card-scoreboard scoreboard-list">
+    @for (item of leaderboardRX(); track item.crossfit_id) {
+    <ion-item class="leaderboard-row" lines="full">
+      <div slot="start" class="rank-cell">
+        <span
+          class="stat-badge"
+          [class.rank-gold]="item.affiliate_rank === 1"
+          [class.rank-silver]="item.affiliate_rank === 2"
+          [class.rank-bronze]="item.affiliate_rank === 3"
+          >{{ item.affiliate_rank }}</span
+        >
+      </div>
+      <ion-label>
+        <h2 [class.current-user]="isCurrentUser(item)">
+          <strong>{{ item.name }}</strong>
+        </h2>
+        <p>{{ item.team_name | teamName }}</p>
+      </ion-label>
+      <ion-label slot="end" class="ion-text-end score-column">
+        <p class="score-value">{{ item.score_display }}</p>
+        @if (item.tiebreak_ms) {
+        <ion-note class="tiebreak-note"
+          >TB: {{ item.tiebreak_ms }}</ion-note
+        >
+        }
+      </ion-label>
+    </ion-item>
+    }
+  </ion-list>
+  }
+
+  @if (leaderboardScaled().length > 0) {
+  <h2 class="section-title">Scaled</h2>
+  <ion-list [inset]="true" class="dt-card-scoreboard scoreboard-list">
+    @for (item of leaderboardScaled(); track item.crossfit_id) {
+    <ion-item class="leaderboard-row" lines="full">
+      <div slot="start" class="rank-cell">
+        <span
+          class="stat-badge"
+          [class.rank-gold]="item.affiliate_rank === 1"
+          [class.rank-silver]="item.affiliate_rank === 2"
+          [class.rank-bronze]="item.affiliate_rank === 3"
+          >{{ item.affiliate_rank }}</span
+        >
+      </div>
+      <ion-label>
+        <h2 [class.current-user]="isCurrentUser(item)">
+          <strong>{{ item.name }}</strong>
+        </h2>
+        <p>{{ item.team_name | teamName }}</p>
+      </ion-label>
+      <ion-label slot="end" class="ion-text-end score-column">
+        <p class="score-value">{{ item.score_display }}</p>
+        @if (item.tiebreak_ms) {
+        <ion-note class="tiebreak-note"
+          >TB: {{ item.tiebreak_ms }}</ion-note
+        >
+        }
+      </ion-label>
+    </ion-item>
+    }
+  </ion-list>
+  }
+  }
+  } @else {
+  <ion-list [inset]="true">
+    @for (item of [1, 2, 3, 4, 5]; track $index) {
+    <ion-item>
+      <ion-skeleton-text
+        [animated]="true"
+        style="width: 100%; height: 48px"
+      ></ion-skeleton-text>
+    </ion-item>
+    }
+  </ion-list>
   }
 </ion-content>

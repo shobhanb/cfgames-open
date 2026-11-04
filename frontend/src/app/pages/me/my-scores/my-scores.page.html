@@ -1,94 +1,87 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/me"></ion-back-button>
-    </ion-buttons>
-    <ion-title>{{ authService.user()?.displayName + "'s Scores" }}</ion-title>
-    <app-toolbar-buttons slot="end"></app-toolbar-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-page-toolbar
+  [title]="pageTitle()"
+  [showMenuButton]="false"
+  backHref="/me"
+></app-page-toolbar>
 
-<ion-content>
+<ion-content class="page-with-tabs">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  @if ( dataLoaded()) { @for (item of groupedScores(); track $index) {
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>{{ item.year }}</ion-card-title>
-      <ion-card-subtitle
-        >{{ item.scores[0].team_name | teamName }}</ion-card-subtitle
-      >
-    </ion-card-header>
-    <ion-list>
-      @for (score of item.scores; track $index) {
-      <ion-item class="ion-margin-vertical">
-        <div class="event-name" slot="start">
-          <span>{{ eventService.getEventName(score.ordinal, score.year)}}</span>
+  <app-page-header
+    title="My Scores"
+    [subtitle]="pageTitle()"
+  ></app-page-header>
+
+  @if (dataLoaded()) {
+  @if (!hasResults()) {
+  <app-empty-state
+    icon="trophy-outline"
+    message="No scores recorded for your athlete profile yet"
+  ></app-empty-state>
+  } @else {
+  @for (group of groupedScores(); track group.year) {
+  <div class="year-heading">
+    <h2 class="section-title">{{ group.year }}</h2>
+    @if (group.teamName) {
+    <ion-chip>
+      <ion-label>{{ group.teamName | teamName }}</ion-label>
+    </ion-chip>
+    }
+  </div>
+
+  <ion-list [inset]="true" class="dt-card-scoreboard score-list">
+    @for (score of group.scores; track score.year + '-' + score.ordinal) {
+    <ion-item class="score-row" lines="full">
+      <div class="score-grid">
+        <div class="event-cell">
+          <span class="stat-badge">{{ eventLabel(score) }}</span>
           <ion-button
-            [href]=" eventService.baseURL + '/' + score.year + '/' + score.ordinal"
             fill="clear"
+            size="small"
+            [href]="standardsHref(score)"
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open movement standards"
           >
-            <ion-icon name="open-outline"></ion-icon>
+            <ion-icon slot="icon-only" name="open-outline"></ion-icon>
           </ion-button>
         </div>
-        <ion-label> {{ score.affiliate_scaled }} </ion-label>
-        <div>
-          <ion-label class="ion-text-end">{{ score.score_display }}</ion-label>
+
+        <div class="score-body">
+          <div class="score-primary">
+            <strong class="score-value">{{ score.score_display }}</strong>
+            <ion-chip size="small" outline="true" class="scaled-chip">
+              <ion-label>{{ score.affiliate_scaled }}</ion-label>
+            </ion-chip>
+          </div>
           @if (score.tiebreak_ms) {
-          <ion-note>{{ 'Tiebreak ' + score.tiebreak_ms }}</ion-note>
+          <ion-note class="tiebreak-note"
+            >Tiebreak {{ score.tiebreak_ms }}</ion-note
+          >
           }
+          <p class="score-meta">
+            Aff rank {{ score.affiliate_rank }} · Team pts
+            {{ score.total_individual_score }}
+          </p>
         </div>
-      </ion-item>
-      }
-    </ion-list>
-  </ion-card>
-  } } @else { @for (item of [0,1,2]; track $index) {
-  <ion-card>
-    <ion-card-header>
+      </div>
+    </ion-item>
+    }
+  </ion-list>
+  }
+  }
+  } @else {
+  <ion-list [inset]="true">
+    @for (item of [1, 2, 3, 4, 5]; track $index) {
+    <ion-item>
       <ion-skeleton-text
         [animated]="true"
-        style="width: 60px; height: 24px"
+        style="width: 100%; height: 56px"
       ></ion-skeleton-text>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 100px; height: 18px"
-      ></ion-skeleton-text>
-    </ion-card-header>
-    <ion-list>
-      @for (listItem of [1,2,3]; track $index) {
-      <ion-item class="ion-margin-vertical">
-        <div class="event-name" slot="start">
-          <ion-skeleton-text
-            [animated]="true"
-            style="width: 40px; height: 16px"
-          ></ion-skeleton-text>
-          <ion-skeleton-text
-            [animated]="true"
-            style="width: 24px; height: 24px; border-radius: 12px"
-          ></ion-skeleton-text>
-        </div>
-        <ion-label>
-          <ion-skeleton-text
-            [animated]="true"
-            style="width: 60px; height: 16px"
-          ></ion-skeleton-text>
-        </ion-label>
-        <div slot="end">
-          <ion-skeleton-text
-            [animated]="true"
-            style="width: 80px; height: 16px; margin-bottom: 4px"
-          ></ion-skeleton-text>
-          <ion-skeleton-text
-            [animated]="true"
-            style="width: 60px; height: 12px"
-          ></ion-skeleton-text>
-        </div>
-      </ion-item>
-      }
-    </ion-list>
-  </ion-card>
-  } }
+    </ion-item>
+    }
+  </ion-list>
+  }
 </ion-content>
