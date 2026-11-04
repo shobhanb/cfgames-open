@@ -29,44 +29,6 @@
   </div>
   }
 
-  <section class="dt-hero">
-    <img
-      src="icons/logo_192.jpg"
-      [alt]="config.affiliateName + ' logo'"
-      class="hero-logo"
-    />
-    <h1 class="hero-title text-display">{{ config.affiliateName }}</h1>
-    <p class="hero-tagline">{{ welcomeMessage }}</p>
-    <span class="dt-pill hero-chip">{{ config.year }} Community Cup</span>
-  </section>
-
-  <div class="action-grid">
-    <a class="action-tile" routerLink="/leaderboard">
-      <div class="action-icon-wrap">
-        <ion-icon name="trophy-outline"></ion-icon>
-      </div>
-      <span>Leaderboard</span>
-    </a>
-    <a class="action-tile" routerLink="/team-scores">
-      <div class="action-icon-wrap">
-        <ion-icon name="people-outline"></ion-icon>
-      </div>
-      <span>Teams</span>
-    </a>
-    <a class="action-tile" routerLink="/individual-scores">
-      <div class="action-icon-wrap">
-        <ion-icon name="podium-outline"></ion-icon>
-      </div>
-      <span>Scores</span>
-    </a>
-    <a class="action-tile" routerLink="/me/all-heats">
-      <div class="action-icon-wrap">
-        <ion-icon name="flame-outline"></ion-icon>
-      </div>
-      <span>Heats</span>
-    </a>
-  </div>
-
   @for (blog of blogData(); track $index) {
   <ion-card class="card-elevated">
     @if (blog.image_link) {
@@ -94,25 +56,56 @@
 
   <ion-card class="main-info-card card-elevated">
     <img src="images/globe.jpeg" alt="CrossFit Games" />
-    <div>
+    <div class="main-info-body">
       <ion-card-header>
         <ion-card-title>Welcome</ion-card-title>
         <ion-card-subtitle>CF Games Community Cup</ion-card-subtitle>
       </ion-card-header>
       <ion-card-content>
         <p>{{ welcomeMessage }}</p>
-        @if (athleteCountsData()) {
-        <ul>
-          @for (item of athleteCountsData(); track $index) {
-          <li>{{ item.year + ': ' + item.athlete_count + ' athletes' }}</li>
+        <div class="counts-row">
+          @if (athleteCountsData()) {
+          <ul>
+            @for (item of athleteCountsData(); track $index) {
+            <li>{{ item.year + ': ' + item.athlete_count + ' athletes' }}</li>
+            }
+          </ul>
           }
-        </ul>
-        }
+          @if (authService.user() && randomStickerSrc()) {
+          <img [src]="randomStickerSrc()" alt="Sticker" class="euu-sticker" />
+          }
+        </div>
         <p>#StrongerTogether</p>
       </ion-card-content>
-      @if (authService.user() && randomStickerSrc()) {
-      <img [src]="randomStickerSrc()" alt="Sticker" class="euu-sticker" />
-      } @if (showHeatEvent()) {
+
+      <div class="action-grid">
+        <a class="action-tile" routerLink="/leaderboard">
+          <div class="action-icon-wrap">
+            <ion-icon name="trophy-outline"></ion-icon>
+          </div>
+          <span>Leaderboard</span>
+        </a>
+        <a class="action-tile" routerLink="/team-scores">
+          <div class="action-icon-wrap">
+            <ion-icon name="people-outline"></ion-icon>
+          </div>
+          <span>Teams</span>
+        </a>
+        <a class="action-tile" routerLink="/individual-scores">
+          <div class="action-icon-wrap">
+            <ion-icon name="podium-outline"></ion-icon>
+          </div>
+          <span>Scores</span>
+        </a>
+        <a class="action-tile" routerLink="/me/all-heats">
+          <div class="action-icon-wrap">
+            <ion-icon name="flame-outline"></ion-icon>
+          </div>
+          <span>Heats</span>
+        </a>
+      </div>
+
+      @if (showHeatEvent()) {
       <ion-button
         fill="clear"
         [routerLink]="['/me/all-heats']"
@@ -121,9 +114,6 @@
       >
       }
 
-      <ion-button fill="clear" routerLink="/team-scores/team-info"
-        >Check out this year's Teams!</ion-button
-      >
       <ion-button fill="clear" (click)="onClickLearnMore()"
         >Learn more about this app</ion-button
       >

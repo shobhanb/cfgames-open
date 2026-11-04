@@ -26,34 +26,10 @@
   }
 }
 
-.hero-logo {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  margin-bottom: var(--dt-space-sm);
-}
-
-.hero-title {
-  margin: 0;
-  font-size: 2rem;
-  line-height: 1.1;
-}
-
-.hero-tagline {
-  margin: var(--dt-space-sm) 0 var(--dt-space-md);
-  line-height: 1.5;
-}
-
-.hero-chip {
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-}
-
 .action-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--dt-space-md);
+  gap: var(--dt-space-sm);
   padding: 0 var(--dt-space-md) var(--dt-space-md);
 }
 
@@ -62,14 +38,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--dt-space-sm);
-  padding: var(--dt-space-lg) var(--dt-space-md);
-  background: var(--dt-surface);
-  box-shadow: var(--dt-card-shadow);
+  gap: var(--dt-space-xs);
+  padding: var(--dt-space-md) var(--dt-space-sm);
+  background: var(--dt-badge-background);
   border-radius: var(--ion-border-radius);
   text-decoration: none;
   color: var(--ion-text-color);
-  min-height: 110px;
+  min-height: 88px;
   transition: transform 0.15s ease;
 
   &:active {
@@ -81,20 +56,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--dt-brand-navy);
   color: #ffffff;
 
   ion-icon {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
 }
 
 .action-tile span {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
 }
 
 ion-card img {
@@ -103,16 +78,37 @@ ion-card img {
 }
 
 .main-info-card {
-  position: relative;
   display: flex;
   flex-direction: column;
 
   @media (min-width: 768px) {
     flex-direction: row;
 
-    img:not(.euu-sticker) {
+    > img {
       width: 40%;
     }
+
+    .main-info-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .action-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+}
+
+.counts-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--dt-space-md);
+
+  ul {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
   }
 }
 
@@ -123,26 +119,8 @@ ion-card img {
 }
 
 .euu-sticker {
-  position: absolute;
   width: 70px !important;
-  right: 20px;
-  z-index: 2;
-
-  @media (min-width: 768px) {
-    bottom: 40px;
-    right: 40px;
-  }
-}
-
-@media (min-width: 769px) {
-  .hero-title {
-    font-size: 2.75rem;
-  }
-
-  .action-grid {
-    grid-template-columns: repeat(4, 1fr);
-    max-width: 900px;
-    margin: 0 auto;
-    padding-bottom: var(--dt-space-lg);
-  }
+  height: auto;
+  flex-shrink: 0;
+  object-fit: contain;
 }
