@@ -1,188 +1,124 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/me"></ion-back-button>
-    </ion-buttons>
-    <ion-title>Appreciation Forms</ion-title>
-    <app-toolbar-buttons slot="end"></app-toolbar-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-page-toolbar
+  title="Appreciation"
+  [showMenuButton]="false"
+  backHref="/me"
+></app-page-toolbar>
 
-<ion-content>
+<ion-content class="page-with-tabs">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  @if ( dataLoaded()) {
+  <app-page-header
+    title="Appreciation Forms"
+    [subtitle]="headerContent()"
+  ></app-page-header>
 
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Appreciation Forms</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-text>{{ headerContent() }}</ion-text>
-    </ion-card-content>
-  </ion-card>
-  @for (appreciation of appreciations(); track $index) {
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        {{ eventService.getWeekendEventName(appreciation.ordinal,
-        appreciation.year)}}
-      </ion-card-title>
-      @if (checkIfAppreciationStatusOpen(appreciation.ordinal,
-      appreciation.year)) {
-      <ion-card-subtitle>Open</ion-card-subtitle>
-      } @else {
-      <ion-card-subtitle>Closed</ion-card-subtitle>
-      }
-    </ion-card-header>
-    <ion-card-content>
-      <ion-accordion-group [multiple]="true">
-        <ion-accordion>
-          <ion-item slot="header">
-            <ion-icon name="people-circle-outline" slot="start"></ion-icon>
-            <span>
-              {{
-              athleteDataService.getAthleteName(appreciation.team_vote_crossfit_id)
-              }}
-            </span>
-          </ion-item>
-          <div class="ion-padding" slot="content">
-            {{ appreciation.team_vote_text || 'No comment provided'}}
-          </div>
-        </ion-accordion>
-        <ion-accordion>
-          <ion-item slot="header">
-            <ion-icon name="globe-outline" slot="start"></ion-icon>
-            <span>
-              {{
-              athleteDataService.getAthleteName(appreciation.non_team_vote_crossfit_id)
-              }}
-            </span>
-          </ion-item>
-          <div class="ion-padding" slot="content">
-            {{ appreciation.non_team_vote_text || 'No comment provided'}}
-          </div>
-        </ion-accordion>
-      </ion-accordion-group>
-      @if (checkIfAppreciationStatusOpen(appreciation.ordinal,
-      appreciation.year)) {
-      <div class="button-container">
-        <ion-button
-          fill="clear"
-          [routerLink]="'/me/appreciation/' + appreciation.year + '/' + appreciation.ordinal"
-          class="ion-margin-top"
-          >Edit</ion-button
-        >
-        <ion-button
-          fill="clear"
-          color="danger"
-          class="ion-margin-top"
-          (click)="onClickDelete(appreciation)"
-          >Delete</ion-button
-        >
-      </div>
-      }
-    </ion-card-content>
-  </ion-card>
+  @if (dataLoaded()) {
+  @if (!hasVotes()) {
+  <app-empty-state
+    icon="people-outline"
+    [message]="
+      availableEvents().length > 0
+        ? 'No votes cast yet — tap + to start'
+        : 'No appreciation votes for this season yet'
+    "
+  ></app-empty-state>
+  } @else {
+  @for (appreciation of appreciations(); track appreciation.year + '-' + appreciation.ordinal) {
+  <div class="vote-heading">
+    <h2 class="section-title">
+      {{ eventLabel(appreciation.ordinal, appreciation.year) }}
+    </h2>
+    <ion-chip
+      [color]="isOpen(appreciation.ordinal, appreciation.year) ? 'success' : 'medium'"
+    >
+      <ion-label>{{
+        isOpen(appreciation.ordinal, appreciation.year) ? 'Open' : 'Closed'
+      }}</ion-label>
+    </ion-chip>
+  </div>
 
-  } } @else {
-  <!-- Loading skeleton -->
-  <ion-card>
-    <ion-card-header>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 160px; height: 20px"
-      ></ion-skeleton-text>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 200px; height: 15px"
-      ></ion-skeleton-text>
-    </ion-card-content>
-  </ion-card>
+  <ion-list [inset]="true" class="dt-card-scoreboard vote-card">
+    <ion-accordion-group [multiple]="true">
+      <ion-accordion value="team">
+        <ion-item slot="header" lines="full">
+          <ion-icon name="people-circle-outline" slot="start"></ion-icon>
+          <ion-label>
+            <h2>
+              <strong>{{
+                athleteName(appreciation.team_vote_crossfit_id)
+              }}</strong>
+            </h2>
+            <p>Team vote</p>
+          </ion-label>
+        </ion-item>
+        <div class="vote-comment" slot="content">
+          {{ appreciation.team_vote_text || 'No comment provided' }}
+        </div>
+      </ion-accordion>
+      <ion-accordion value="non-team">
+        <ion-item slot="header" lines="full">
+          <ion-icon name="globe-outline" slot="start"></ion-icon>
+          <ion-label>
+            <h2>
+              <strong>{{
+                athleteName(appreciation.non_team_vote_crossfit_id)
+              }}</strong>
+            </h2>
+            <p>Non-team vote</p>
+          </ion-label>
+        </ion-item>
+        <div class="vote-comment" slot="content">
+          {{ appreciation.non_team_vote_text || 'No comment provided' }}
+        </div>
+      </ion-accordion>
+    </ion-accordion-group>
 
-  @for (item of [1, 2]; track $index) {
-  <ion-card>
-    <ion-card-header>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 100px; height: 20px; margin-bottom: 4px"
-      ></ion-skeleton-text>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 60px; height: 16px"
-      ></ion-skeleton-text>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-accordion-group [multiple]="true">
-        <ion-accordion>
-          <ion-item slot="header">
-            <ion-skeleton-text
-              [animated]="true"
-              style="width: 80px; height: 16px"
-            ></ion-skeleton-text>
-          </ion-item>
-          <div class="ion-padding" slot="content">
-            <ion-skeleton-text
-              [animated]="true"
-              style="width: 150px; height: 14px; margin-bottom: 4px"
-            ></ion-skeleton-text>
-            <ion-skeleton-text
-              [animated]="true"
-              style="width: 90%; height: 12px"
-            ></ion-skeleton-text>
-          </div>
-        </ion-accordion>
-        <ion-accordion>
-          <ion-item slot="header">
-            <ion-skeleton-text
-              [animated]="true"
-              style="width: 100px; height: 16px"
-            ></ion-skeleton-text>
-          </ion-item>
-          <div class="ion-padding" slot="content">
-            <ion-skeleton-text
-              [animated]="true"
-              style="width: 150px; height: 14px; margin-bottom: 4px"
-            ></ion-skeleton-text>
-            <ion-skeleton-text
-              [animated]="true"
-              style="width: 85%; height: 12px"
-            ></ion-skeleton-text>
-          </div>
-        </ion-accordion>
-      </ion-accordion-group>
-      <div
-        class="button-container"
-        style="display: flex; gap: 8px; margin-top: 16px"
+    @if (isOpen(appreciation.ordinal, appreciation.year)) {
+    <div class="vote-actions">
+      <ion-button
+        fill="clear"
+        [routerLink]="
+          '/me/appreciation/' + appreciation.year + '/' + appreciation.ordinal
+        "
+        >Edit</ion-button
       >
-        <ion-skeleton-text
-          [animated]="true"
-          style="width: 50px; height: 32px; border-radius: 4px"
-        ></ion-skeleton-text>
-        <ion-skeleton-text
-          [animated]="true"
-          style="width: 60px; height: 32px; border-radius: 4px"
-        ></ion-skeleton-text>
-      </div>
-    </ion-card-content>
-  </ion-card>
-  } } @if (availableEvents().length > 0) {
-  <!-- FAB button for adding new events -->
+      <ion-button
+        fill="clear"
+        color="danger"
+        (click)="onClickDelete(appreciation)"
+        >Delete</ion-button
+      >
+    </div>
+    }
+  </ion-list>
+  }
+  }
+  } @else {
+  <ion-list [inset]="true">
+    @for (item of [1, 2, 3]; track $index) {
+    <ion-item>
+      <ion-skeleton-text
+        [animated]="true"
+        style="width: 100%; height: 56px"
+      ></ion-skeleton-text>
+    </ion-item>
+    }
+  </ion-list>
+  }
+
+  @if (availableEvents().length > 0) {
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
     <ion-fab-button>
       <ion-icon name="add-outline"></ion-icon>
     </ion-fab-button>
     <ion-fab-list side="top">
-      @for (item of availableEvents(); track $index) {
+      @for (item of availableEvents(); track item.year + '-' + item.ordinal) {
       <ion-fab-button
         color="primary"
         [routerLink]="'/me/appreciation/' + item.year + '/' + item.ordinal"
-        >{{ eventService.getWeekendEventName(item.ordinal,
-        item.year)}}</ion-fab-button
+        >{{ eventLabel(item.ordinal, item.year) }}</ion-fab-button
       >
       }
     </ion-fab-list>

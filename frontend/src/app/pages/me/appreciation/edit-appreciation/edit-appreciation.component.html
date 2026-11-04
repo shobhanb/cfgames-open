@@ -1,179 +1,101 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/me/appreciation"></ion-back-button>
-    </ion-buttons>
-    <ion-title>Appreciation Form</ion-title>
-    <app-toolbar-buttons slot="end"></app-toolbar-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-page-toolbar
+  title="Appreciation Form"
+  [showMenuButton]="false"
+  backHref="/me/appreciation"
+></app-page-toolbar>
 
-<ion-content>
-  @if ( dataLoaded()) {
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>{{
-        eventService.getWeekendEventName(ordinal, year)
-      }}</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-text
-        >Please cast two votes. One for teammates, and one for
-        non-teammates</ion-text
-      >
-      <br />
-      <ion-text
-        >The comments will be seen by the vote recepient anonymously.</ion-text
-      >
-    </ion-card-content>
-  </ion-card>
+<ion-content class="page-with-tabs">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <app-page-header
+    title="Cast votes"
+    [subtitle]="eventLabel()"
+  ></app-page-header>
+
+  @if (dataLoaded()) {
+  <p class="helper-text">
+    Choose one teammate and one non-teammate. Comments are shared anonymously
+    with the recipients.
+  </p>
 
   <form [formGroup]="appreciationForm">
-    <div class="section-title">Team Vote</div>
-    <ion-list [inset]="true">
-      <ion-item (click)="onClickTeamVoteName()">
+    <h2 class="section-title">Team Vote</h2>
+    <ion-list [inset]="true" class="dt-card-scoreboard">
+      <ion-item button detail="true" (click)="onClickTeamVoteName()">
         <ion-label>
-          {{ selectedTeamVoteName() }}
+          <h2>
+            <strong>{{ selectedTeamVoteName() || 'Select athlete' }}</strong>
+          </h2>
         </ion-label>
         <ion-note slot="end">{{
-          appreciation() ? "Click to Change" : "Click to Select"
+          appreciation() ? 'Change' : 'Select'
         }}</ion-note>
       </ion-item>
       <ion-item>
         <ion-textarea
-          type="text"
           label="Comment"
-          labelPlacement="floating"
+          labelPlacement="stacked"
           inputmode="text"
           [autoGrow]="true"
           formControlName="teamVoteText"
-        >
-        </ion-textarea>
+        ></ion-textarea>
       </ion-item>
     </ion-list>
 
-    <div class="section-title">Non-Team Vote</div>
-    <ion-list [inset]="true">
-      <ion-item (click)="onClickNonTeamVoteName()">
+    <h2 class="section-title">Non-Team Vote</h2>
+    <ion-list [inset]="true" class="dt-card-scoreboard">
+      <ion-item button detail="true" (click)="onClickNonTeamVoteName()">
         <ion-label>
-          {{ selectedNonTeamVoteName() }}
+          <h2>
+            <strong>{{
+              selectedNonTeamVoteName() || 'Select athlete'
+            }}</strong>
+          </h2>
         </ion-label>
         <ion-note slot="end">{{
-          appreciation() ? "Click to Change" : "Click to Select"
+          appreciation() ? 'Change' : 'Select'
         }}</ion-note>
       </ion-item>
       <ion-item>
         <ion-textarea
-          type="text"
           label="Comment"
-          labelPlacement="floating"
+          labelPlacement="stacked"
           inputmode="text"
           [autoGrow]="true"
           formControlName="nonTeamVoteText"
-        >
-        </ion-textarea>
+        ></ion-textarea>
       </ion-item>
     </ion-list>
   </form>
 
-  <ion-button
-    expand="block"
-    class="ion-margin"
-    type="button"
-    (click)="onClickSubmit()"
-    [disabled]="!isFormValid()"
-    >Submit</ion-button
-  >
-  <ion-button
-    expand="block"
-    fill="outline"
-    class="ion-margin"
-    type="button"
-    routerLink="/me/appreciation"
-    >Cancel</ion-button
-  >
-  }@else {
-  <!-- Loading skeleton -->
-  <ion-card>
-    <ion-card-header>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 120px; height: 20px"
-      ></ion-skeleton-text>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 200px; height: 15px"
-      ></ion-skeleton-text>
-    </ion-card-content>
-  </ion-card>
-
-  <div class="section-title">
-    <ion-skeleton-text
-      [animated]="true"
-      style="width: 80px; height: 16px"
-    ></ion-skeleton-text>
+  <div class="actions">
+    <ion-button
+      expand="block"
+      type="button"
+      (click)="onClickSubmit()"
+      [disabled]="!formValid()"
+      >Submit</ion-button
+    >
+    <ion-button
+      expand="block"
+      fill="outline"
+      type="button"
+      routerLink="/me/appreciation"
+      >Cancel</ion-button
+    >
   </div>
+  } @else {
   <ion-list [inset]="true">
-    <ion-item>
-      <ion-label>
-        <ion-skeleton-text
-          [animated]="true"
-          style="width: 140px; height: 16px"
-        ></ion-skeleton-text>
-      </ion-label>
-      <ion-note slot="end">
-        <ion-skeleton-text
-          [animated]="true"
-          style="width: 90px; height: 12px"
-        ></ion-skeleton-text>
-      </ion-note>
-    </ion-item>
+    @for (item of [1, 2, 3, 4]; track $index) {
     <ion-item>
       <ion-skeleton-text
         [animated]="true"
-        style="width: 200px; height: 40px; border-radius: 4px"
+        style="width: 100%; height: 48px"
       ></ion-skeleton-text>
     </ion-item>
+    }
   </ion-list>
-
-  <div class="section-title">
-    <ion-skeleton-text
-      [animated]="true"
-      style="width: 100px; height: 16px"
-    ></ion-skeleton-text>
-  </div>
-  <ion-list [inset]="true">
-    <ion-item>
-      <ion-label>
-        <ion-skeleton-text
-          [animated]="true"
-          style="width: 140px; height: 16px"
-        ></ion-skeleton-text>
-      </ion-label>
-      <ion-note slot="end">
-        <ion-skeleton-text
-          [animated]="true"
-          style="width: 90px; height: 12px"
-        ></ion-skeleton-text>
-      </ion-note>
-    </ion-item>
-    <ion-item>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 200px; height: 40px; border-radius: 4px"
-      ></ion-skeleton-text>
-    </ion-item>
-  </ion-list>
-
-  <ion-skeleton-text
-    [animated]="true"
-    style="width: 100%; height: 44px; border-radius: 4px; margin: 16px 0"
-  ></ion-skeleton-text>
-  <ion-skeleton-text
-    [animated]="true"
-    style="width: 100%; height: 44px; border-radius: 4px; margin: 16px 0"
-  ></ion-skeleton-text>
   }
 </ion-content>

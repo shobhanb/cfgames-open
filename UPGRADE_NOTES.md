@@ -9,11 +9,11 @@
 | 2 Frontend stack | **done** | Angular 22.2 / Ionic 9.0; Capacitor removed; ESLint flat |
 | 3 Theme foundation | **done** | `dt-*` tokens + global utilities; dark/green bug fixed; **UI Review Gate 1** |
 | 4 Shell + routes | **revised** | **Kept original `ion-tabs` shell** (not DT split-pane). Pages stay under `pages/*`; `tabs/` wraps them |
-| 5 Page UI slices | **in progress** | Public scores + **my-scores** modernized; next: me heats / schedule |
+| 5 Page UI slices | **in progress** | Public scores + my-scores + **appreciation voting/comments** modernized; next: heats / schedule |
 | 6 SSR + PWA | **done** | Static prerender for public tab roots; ngsw kept |
 | 7 Bugs + harden | **done** | README/env/toast/api helpers; backend `.env` + Firebase key |
 
-**Last updated:** My Scores modernized — ready for UI review.
+**Last updated:** Appreciation voting + my appreciation comments modernized — ready for UI review.
 
 ---
 
@@ -63,9 +63,14 @@ Deccan Throwdown: `/Users/shobhanb/Documents/Development/deccan-throwdown`
 - [`individual-scores.page`](frontend/src/app/pages/public/individual-scores/individual-scores/): filter bar + podium + accordion breakdowns; auto-select user’s team once per load.
 
 ### My Scores (UI Review Gate)
-- [`my-scores.page`](frontend/src/app/pages/me/my-scores/): `rxResource` on `/score/me`, year groups with team chip, workout score + RX/Scaled + affiliate rank + team points, contribution chips, standards link, empty/skeleton.
+- [`my-scores.page`](frontend/src/app/pages/me/my-scores/): `rxResource` on `/score/me`; primary score row + secondary rank/points.
+
+### Appreciation (me) — UI Review Gate
+- [`appreciation.page`](frontend/src/app/pages/me/appreciation/): votes list + open/closed chips, FAB for open events, `rxResource` + athlete roster preload.
+- [`edit-appreciation`](frontend/src/app/pages/me/appreciation/edit-appreciation/): route `input()`s, form lists, clearer helper copy.
+- [`my-appreciation-text`](frontend/src/app/pages/me/my-appreciation-text/): received comments by event, empty/skeleton.
 
 ### Next
-- **UI review:** `/me/my-scores`.
+- **UI review:** `/me/appreciation`, `/me/appreciation/:year/:ordinal`, `/me/appreciation-text`.
 - Next slice: my-heats / all-heats / schedule.
 - Product bug list from you.

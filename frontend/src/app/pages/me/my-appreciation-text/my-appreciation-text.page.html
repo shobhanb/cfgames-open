@@ -1,80 +1,57 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/me"></ion-back-button>
-    </ion-buttons>
-    <ion-title>My Appreciation</ion-title>
-    <app-toolbar-buttons slot="end"></app-toolbar-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-page-toolbar
+  title="My Appreciation"
+  [showMenuButton]="false"
+  backHref="/me"
+></app-page-toolbar>
 
-<ion-content>
+<ion-content class="page-with-tabs">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Appreciation text</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-text
-        >Here you will find comments for votes that you received from your
-        fellow athletes for appreciating you</ion-text
-      >
-    </ion-card-content>
-  </ion-card>
+  <app-page-header
+    title="Comments received"
+    [subtitle]="
+      'Anonymous notes from athletes who appreciated you in ' + currentYear
+    "
+  ></app-page-header>
 
-  @if (dataLoaded()) { @if (appreciationResults().length === 0) {
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>No Appreciation comments</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      You haven't received any appreciation comments for {{ currentYear }} yet.
-    </ion-card-content>
-  </ion-card>
-  } @else { @for (group of groupedResults(); track group.ordinal) {
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        {{ eventService.getWeekendEventName(group.ordinal, group.year) }}
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list>
-        @for (text of group.texts; track $index) {
-        <ion-item lines="full">
-          <ion-label class="ion-text-wrap">{{ text }}</ion-label>
-        </ion-item>
-        }
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-  } } } @else {
-  <!-- Loading skeleton -->
-  @for (item of [1, 2, 3]; track $index) {
-  <ion-card>
-    <ion-card-header>
+  @if (dataLoaded()) {
+  @if (!hasResults()) {
+  <app-empty-state
+    icon="chatbubble-ellipses-outline"
+    [message]="
+      'No appreciation comments for ' + currentYear + ' yet'
+    "
+  ></app-empty-state>
+  } @else {
+  @for (group of groupedResults(); track group.year + '-' + group.ordinal) {
+  <h2 class="section-title">
+    {{ eventLabel(group.ordinal, group.year) }}
+  </h2>
+  <ion-list [inset]="true" class="dt-card-scoreboard comment-list">
+    @for (text of group.texts; track $index) {
+    <ion-item lines="full">
+      <ion-label class="ion-text-wrap comment-text">{{ text }}</ion-label>
+    </ion-item>
+    } @empty {
+    <ion-item lines="none">
+      <ion-label color="medium">Votes with no comment</ion-label>
+    </ion-item>
+    }
+  </ion-list>
+  }
+  }
+  } @else {
+  <ion-list [inset]="true">
+    @for (item of [1, 2, 3]; track $index) {
+    <ion-item>
       <ion-skeleton-text
         [animated]="true"
-        style="width: 150px; height: 20px"
+        style="width: 100%; height: 48px"
       ></ion-skeleton-text>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 100px; height: 16px; margin-bottom: 8px"
-      ></ion-skeleton-text>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 90%; height: 14px; margin-bottom: 4px"
-      ></ion-skeleton-text>
-      <ion-skeleton-text
-        [animated]="true"
-        style="width: 85%; height: 14px"
-      ></ion-skeleton-text>
-    </ion-card-content>
-  </ion-card>
-  } }
+    </ion-item>
+    }
+  </ion-list>
+  }
 </ion-content>

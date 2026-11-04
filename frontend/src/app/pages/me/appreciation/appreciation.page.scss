@@ -1,10 +1,38 @@
+.vote-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dt-space-sm);
+  padding-right: var(--dt-space-md);
 
-ion-fab {
-    margin-right: 20px;
-    margin-bottom: 20px;
+  .section-title {
+    margin-bottom: 0;
+  }
+
+  ion-chip {
+    font-weight: 600;
+  }
 }
 
-.button-container {
-    display: flex;
-    justify-content: space-evenly;
+.vote-card {
+  margin-bottom: var(--dt-space-lg);
+}
+
+.vote-comment {
+  padding: var(--dt-space-sm) var(--dt-space-md) var(--dt-space-md);
+  color: var(--ion-color-medium-shade);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.vote-actions {
+  display: flex;
+  justify-content: space-evenly;
+  padding: var(--dt-space-xs) 0 var(--dt-space-sm);
+}
+
+ion-fab {
+  margin-right: var(--dt-space-md);
+  margin-bottom: calc(var(--dt-space-md) + 56px);
 }

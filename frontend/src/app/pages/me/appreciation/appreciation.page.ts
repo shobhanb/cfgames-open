@@ -1,120 +1,140 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import {
-  IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
-  IonButtons,
-  IonBackButton,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonItem,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import {
+  IonAccordion,
+  IonAccordionGroup,
   IonButton,
+  IonChip,
+  IonContent,
+  IonFab,
+  IonFabButton,
+  IonFabList,
   IonIcon,
+  IonItem,
+  IonLabel,
+  IonList,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonCardContent,
-  IonAccordionGroup,
-  IonAccordion,
-  IonFab,
-  IonFabButton,
-  IonCardSubtitle,
-  IonFabList,
-  IonText,
 } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import {
+  addOutline,
+  globeOutline,
+  peopleCircleOutline,
+  peopleOutline,
+} from 'ionicons/icons';
+import { forkJoin, from, switchMap } from 'rxjs';
+import {
+  apiAppreciationModel,
+  apiAppreciationStatusModel,
+} from 'src/app/api/models';
 import {
   apiAppreciationService,
   apiAppreciationStatusService,
 } from 'src/app/api/services';
-import { ToastService } from 'src/app/services/toast.service';
-import { ToolbarButtonsComponent } from 'src/app/shared/toolbar-buttons/toolbar-buttons.component';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
-  apiAppreciationModel,
-  apiAppreciationStatusModel,
-  apiAthleteDetail,
-} from 'src/app/api/models';
-import { addIcons } from 'ionicons';
-import { addOutline, peopleCircleOutline, globeOutline } from 'ionicons/icons';
-import { AuthService } from 'src/app/services/auth.service';
-import { EventService } from 'src/app/services/event.service';
-import { AthleteDataService } from 'src/app/services/athlete-data.service';
-import { RouterLink } from '@angular/router';
+  apiErrorDetail,
+  apiErrorStatusText,
+} from 'src/app/services/api-call.util';
 import { AppConfigService } from 'src/app/services/app-config.service';
+import { AthleteDataService } from 'src/app/services/athlete-data.service';
+import { EventService } from 'src/app/services/event.service';
+import { ToastService } from 'src/app/services/toast.service';
+import { EmptyStateComponent } from 'src/app/shared/empty-state/empty-state.component';
+import { PageHeaderComponent } from 'src/app/shared/page-header/page-header.component';
+import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.component';
 
 @Component({
   selector: 'app-appreciation',
   templateUrl: './appreciation.page.html',
   styleUrls: ['./appreciation.page.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    IonText,
-    IonFabList,
-    IonCardSubtitle,
-    IonFabButton,
-    IonFab,
-    IonAccordion,
-    IonAccordionGroup,
-    FormsModule,
+    PageToolbarComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
+    RouterLink,
     IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
-    IonButtons,
-    IonBackButton,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonItem,
-    IonButton,
-    IonIcon,
     IonRefresher,
     IonRefresherContent,
+    IonList,
+    IonItem,
+    IonLabel,
+    IonChip,
+    IonButton,
+    IonIcon,
+    IonAccordion,
+    IonAccordionGroup,
+    IonFab,
+    IonFabButton,
+    IonFabList,
     IonSkeletonText,
-    IonCardContent,
-    ToolbarButtonsComponent,
-    ReactiveFormsModule,
-    RouterLink,
   ],
 })
-export class AppreciationPage implements OnInit {
-  private apiAppreciation = inject(apiAppreciationService);
-  private apiAppreciationStatus = inject(apiAppreciationStatusService);
-  private toastService = inject(ToastService);
-  private authService = inject(AuthService);
-  private config = inject(AppConfigService);
-  eventService = inject(EventService);
-  athleteDataService = inject(AthleteDataService);
+export class AppreciationPage {
+  private readonly apiAppreciation = inject(apiAppreciationService);
+  private readonly apiAppreciationStatus = inject(apiAppreciationStatusService);
+  private readonly toastService = inject(ToastService);
+  private readonly config = inject(AppConfigService);
+  readonly eventService = inject(EventService);
+  readonly athleteDataService = inject(AthleteDataService);
 
-  dataLoaded = signal<boolean>(false);
-  readonly appreciations = signal<apiAppreciationModel[]>([]);
-  private readonly appreciationStatus = signal<apiAppreciationStatusModel[]>(
-    [],
-  );
+  private readonly reloadTick = signal(0);
 
-  headerContent = computed(() => {
-    if (this.availableEvents().length > 0) {
-      return 'Click the + button to cast your appreciation for an athlete';
-    } else {
-      return 'No available events for appreciation. Please check back later.';
-    }
+  private readonly data = rxResource({
+    params: () => ({
+      year: this.config.year,
+      affiliateId: this.config.affiliateId,
+      tick: this.reloadTick(),
+    }),
+    stream: ({ params }) =>
+      from(this.athleteDataService.getData().catch(() => undefined)).pipe(
+        switchMap(() =>
+          forkJoin({
+            appreciations: this.apiAppreciation.getMyAppreciationAppreciationGet(
+              { year: params.year },
+            ),
+            status:
+              this.apiAppreciationStatus.getOpenAppreciationStatusAppreciationStatusGet(
+                {
+                  affiliate_id: params.affiliateId,
+                  year: params.year,
+                },
+              ),
+          }),
+        ),
+      ),
   });
 
-  private readonly teamAthletes = computed<apiAthleteDetail[]>(() =>
-    this.athleteDataService
-      .athleteData()
-      .filter((a) => a.team_name === this.authService.athlete()?.team_name),
+  readonly dataLoaded = computed(
+    () =>
+      this.data.status() === 'resolved' || this.data.status() === 'error',
   );
 
-  private readonly nonTeamAthletes = computed<apiAthleteDetail[]>(() =>
-    this.athleteDataService
-      .athleteData()
-      .filter((a) => a.team_name != this.authService.athlete()?.team_name),
+  readonly appreciations = computed(() =>
+    [...(this.data.value()?.appreciations ?? [])].sort((a, b) => {
+      if (a.year !== b.year) {
+        return b.year - a.year;
+      }
+      return b.ordinal - a.ordinal;
+    }),
   );
 
-  readonly availableEvents = computed<apiAppreciationStatusModel[]>(() =>
+  private readonly appreciationStatus = computed(
+    () => this.data.value()?.status ?? ([] as apiAppreciationStatusModel[]),
+  );
+
+  readonly availableEvents = computed(() =>
     this.appreciationStatus().filter(
       (status) =>
         !this.appreciations().some(
@@ -125,95 +145,63 @@ export class AppreciationPage implements OnInit {
     ),
   );
 
+  readonly headerContent = computed(() =>
+    this.availableEvents().length > 0
+      ? 'Tap + to cast appreciation for an open event.'
+      : 'No open events for appreciation right now.',
+  );
+
+  readonly hasVotes = computed(() => this.appreciations().length > 0);
+
   constructor() {
     addIcons({
       peopleCircleOutline,
       globeOutline,
       addOutline,
+      peopleOutline,
+    });
+
+    effect(() => {
+      const err = this.data.error();
+      if (!err) {
+        return;
+      }
+      console.error(err);
+      this.toastService.showError(
+        'Failed to load appreciation data: ' +
+          (apiErrorDetail(err) ||
+            apiErrorStatusText(err, 'Check backend is running.')),
+      );
     });
   }
 
-  ngOnInit() {}
-
   ionViewWillEnter() {
-    this.loadData();
-  }
-
-  loadData() {
-    this.dataLoaded.set(false);
-
-    let appreciationDataLoaded = false;
-    let appreciationStatusDataLoaded = false;
-
-    this.apiAppreciation
-      .getMyAppreciationAppreciationGet({
-        year: this.config.year,
-      })
-      .subscribe({
-        next: (data) => {
-          this.appreciations.set(
-            data.sort((a, b) => {
-              if (a.year !== b.year) {
-                return b.year - a.year; // Sort by year descending
-              }
-              return b.ordinal - a.ordinal; // Sort by ordinal descending
-            }),
-          );
-          appreciationDataLoaded = true;
-          this.dataLoaded.set(
-            appreciationDataLoaded && appreciationStatusDataLoaded,
-          );
-        },
-        error: (error) => {
-          console.error('Error fetching appreciations:', error);
-          this.toastService.showToast(
-            'Failed to load appreciation data: ' + (error?.error?.detail ?? ''),
-            'danger',
-            null,
-            3000,
-          );
-          this.dataLoaded.set(true);
-        },
-      });
-
-    this.apiAppreciationStatus
-      .getOpenAppreciationStatusAppreciationStatusGet({
-        affiliate_id: this.config.affiliateId,
-        year: this.config.year,
-      })
-      .subscribe({
-        next: (data) => {
-          this.appreciationStatus.set(data);
-          appreciationStatusDataLoaded = true;
-          this.dataLoaded.set(
-            appreciationDataLoaded && appreciationStatusDataLoaded,
-          );
-        },
-        error: (error) => {
-          console.error('Error fetching appreciation status:', error);
-          this.toastService.showToast(
-            `Failed to load appreciation data${
-              error?.error?.detail ? ': ' + error.error.detail : ''
-            }`,
-            'danger',
-            null,
-            3000,
-          );
-        },
-      });
+    this.reloadTick.update((n) => n + 1);
   }
 
   handleRefresh(event: CustomEvent) {
-    this.dataLoaded.set(false);
-    this.loadData();
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+    this.reloadTick.update((n) => n + 1);
     (event.target as HTMLIonRefresherElement).complete();
   }
 
-  checkIfAppreciationStatusOpen(ordinal: number, year: number): boolean {
-    const status = this.appreciationStatus().find(
+  isOpen(ordinal: number, year: number): boolean {
+    return this.appreciationStatus().some(
       (s) => s.ordinal === ordinal && s.year === year,
     );
-    return status ? true : false;
+  }
+
+  eventLabel(ordinal: number, year: number): string {
+    return (
+      this.eventService.getWeekendEventName(ordinal, year) ??
+      `${year}.${ordinal}`
+    );
+  }
+
+  athleteName(crossfitId: number): string {
+    return this.athleteDataService.getAthleteName(crossfitId) ?? 'Unknown';
   }
 
   onClickDelete(appreciation: apiAppreciationModel) {
@@ -224,29 +212,15 @@ export class AppreciationPage implements OnInit {
       })
       .subscribe({
         next: () => {
-          this.appreciations.update((appreciations) =>
-            appreciations.filter(
-              (a) =>
-                a.year !== appreciation.year ||
-                a.ordinal !== appreciation.ordinal,
-            ),
-          );
-          this.toastService.showToast(
-            'Appreciation deleted successfully',
-            'success',
-            null,
-            3000,
-          );
+          this.toastService.showSuccess('Appreciation deleted successfully');
+          this.reloadTick.update((n) => n + 1);
         },
         error: (error) => {
-          console.error('Error deleting appreciation:', error);
-          this.toastService.showToast(
-            `Failed to delete appreciation${
-              error?.error?.detail ? ': ' + error.error.detail : ''
-            }`,
-            'danger',
-            null,
-            3000,
+          console.error(error);
+          this.toastService.showError(
+            'Failed to delete appreciation: ' +
+              (apiErrorDetail(error) ||
+                apiErrorStatusText(error, 'Please try again.')),
           );
         },
       });
