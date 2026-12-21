@@ -59,7 +59,7 @@ Affiliate config lives in `frontend/src/app/config/app.config.ts`.
 
 ## Ops
 
-- `scripts/deploy.sh` — build frontend locally, rsync `www/`, compose up on droplet
+- `scripts/deploy.sh` — pull the branch on the droplet, build the backend and frontend images while the site stays up, then replace the containers
 - `scripts/backup-db.sh` / `scripts/sync-db.sh` — SQLite backup and push/pull
 - `scripts/init-ssl.sh` / `scripts/renew-ssl.sh` — Let’s Encrypt
 

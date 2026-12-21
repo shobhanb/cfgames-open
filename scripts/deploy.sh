@@ -14,7 +14,7 @@ DRY_RUN=false
 
 usage() {
     cat <<EOF
-Deploy CF Games Open to a DigitalOcean droplet (manual Phase 1).
+Deploy CF Games Open to a DigitalOcean droplet.
 
 Usage:
   $0 [options] [user@]host
@@ -29,8 +29,9 @@ Environment variables:
   DEPLOY_BRANCH  Git branch to deploy (default: main)
 
 Options:
-  --skip-build      Skip local Angular build (use existing frontend/www)
-  --skip-frontend   Skip rsync of frontend/www (backend/config only)
+  --skip-build      Accepted for compatibility. The frontend is built on the
+                    droplet inside the nginx image, so there is no local build.
+  --skip-frontend   Keep the running nginx image and rebuild only the backend
   --dry-run         Print commands without executing them
   -h, --help        Show this help message
 
@@ -40,8 +41,11 @@ Examples:
   $0 --skip-frontend root@203.0.113.10
 
 Notes:
-  - Pulls latest code on the droplet, builds frontend locally, rsyncs
-    frontend/www, then runs docker compose up -d --build.
+  - Pulls ${DEPLOY_BRANCH} on the droplet, builds the backend and nginx images
+    while the current containers keep running, then replaces containers only
+    after the builds succeed. The frontend is built inside the nginx image
+    from the checked-out commit, using Node 24.21.0.
+  - Push the commit you want to deploy to origin before running this script.
   - Clones the repo on first deploy if ${DEPLOY_PATH} does not exist yet.
   - Production database.db is never copied from local to the droplet.
 EOF
@@ -121,47 +125,6 @@ resolve_ssh_target() {
     fi
 }
 
-ensure_www_index() {
-    local www="${REPO_ROOT}/frontend/www"
-    if [[ -f "${www}/index.html" ]]; then
-        return 0
-    fi
-    if [[ -f "${www}/index.csr.html" ]]; then
-        log "Creating www/index.html from index.csr.html (Angular hybrid static output)"
-        cp "${www}/index.csr.html" "${www}/index.html"
-        return 0
-    fi
-    return 1
-}
-
-build_frontend() {
-    log "Building Angular frontend for production"
-    cd "${REPO_ROOT}/frontend"
-
-    if [[ ! -d node_modules ]]; then
-        log "Installing frontend dependencies"
-        run npm ci
-    fi
-
-    # Gallery photos may arrive from cameras/exports as mode 700; nginx
-    # cannot serve those and returns 403. Ensure assets are world-readable.
-    if [[ -d src/assets ]]; then
-        log "Normalizing asset file permissions for nginx"
-        run chmod -R a+rX src/assets
-    fi
-
-    run npm run build
-
-    if [[ -d www/assets ]]; then
-        run chmod -R a+rX www/assets
-    fi
-
-    if ! ensure_www_index; then
-        echo "Error: frontend build failed; ${REPO_ROOT}/frontend/www/index.html not found" >&2
-        exit 1
-    fi
-}
-
 run_remote() {
     local remote_cmd="$1"
 
@@ -192,30 +155,92 @@ git fetch origin
 git checkout '${DEPLOY_BRANCH}'
 git pull --ff-only origin '${DEPLOY_BRANCH}'
 mkdir -p '${DEPLOY_PATH}/frontend/www'
+echo "Checked out \$(git rev-parse --short HEAD) on ${DEPLOY_BRANCH}"
 EOF
 )
 
     run_remote "${remote_cmd}"
 }
 
-sync_frontend() {
-    log "Syncing frontend/www to ${SSH_TARGET}:${DEPLOY_PATH}/frontend/www/"
-    # Force readable perms on the droplet even if local files are owner-only.
-    run rsync -avz --delete --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
-        "${REPO_ROOT}/frontend/www/" \
-        "${SSH_TARGET}:${DEPLOY_PATH}/frontend/www/"
+# The home-page stickers in frontend/public/images/stickers were previously
+# excluded from git and are still untracked. Until they are committed and
+# pushed, a build from the git checkout would drop them. Prefer the stickers
+# already served by the previous deployment; use the local copies only when
+# the droplet has none. The image uses these only when the checkout itself
+# does not contain stickers.
+prepare_stickers() {
+    local remote_cmd
+    remote_cmd=$(cat <<EOF
+set -euo pipefail
+cd '${DEPLOY_PATH}'
+mkdir -p frontend/.deploy-stickers
+if [[ -d frontend/public/images/stickers ]] && [[ -n "\$(find frontend/public/images/stickers -type f ! -name .DS_Store -print -quit)" ]]; then
+    echo "Stickers are present in the checkout."
+    echo SOURCE
+elif [[ -d frontend/www/images/stickers ]] && [[ -n "\$(find frontend/www/images/stickers -type f ! -name .DS_Store -print -quit)" ]]; then
+    rm -rf frontend/.deploy-stickers
+    mkdir -p frontend/.deploy-stickers
+    cp -R frontend/www/images/stickers/. frontend/.deploy-stickers/
+    echo "Using stickers from the currently deployed frontend."
+    echo PREVIOUS
+else
+    echo "No stickers found on the droplet."
+    echo MISSING
+fi
+EOF
+)
+
+    log "Preparing home-page stickers for the frontend image"
+    if [[ "${DRY_RUN}" == true ]]; then
+        run_remote "${remote_cmd}"
+        if [[ -d "${REPO_ROOT}/frontend/public/images/stickers" ]]; then
+            echo "[dry-run] rsync local stickers to ${SSH_TARGET}:${DEPLOY_PATH}/frontend/.deploy-stickers/ if the droplet has none"
+        fi
+        return 0
+    fi
+
+    local status
+    status="$(ssh "${SSH_TARGET}" "${remote_cmd}")"
+    echo "${status}" | grep -v -E '^(SOURCE|PREVIOUS|MISSING)$' || true
+    status="$(echo "${status}" | tail -n 1)"
+
+    if [[ "${status}" == "MISSING" ]]; then
+        if [[ -d "${REPO_ROOT}/frontend/public/images/stickers" ]]; then
+            log "Uploading local home-page stickers"
+            rsync -az --delete --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
+                --exclude='.DS_Store' \
+                "${REPO_ROOT}/frontend/public/images/stickers/" \
+                "${SSH_TARGET}:${DEPLOY_PATH}/frontend/.deploy-stickers/"
+        else
+            log "Warning: no home-page stickers are available for the frontend build"
+        fi
+    fi
 }
 
 restart_containers() {
-    log "Restarting containers on ${SSH_TARGET}"
+    log "Building images on ${SSH_TARGET} while the current containers keep running"
+
+    local build_cmd
+    local up_cmd
+    if [[ "${SKIP_FRONTEND}" == true ]]; then
+        build_cmd="docker compose build backend"
+        up_cmd="docker compose up -d --no-build"
+    else
+        build_cmd="docker compose build"
+        up_cmd="docker compose up -d"
+    fi
 
     local remote_cmd
     remote_cmd=$(cat <<EOF
 set -euo pipefail
 cd '${DEPLOY_PATH}'
-docker compose down
-docker compose build
-docker compose up -d
+if [[ '${SKIP_FRONTEND}' == true ]] && ! docker image inspect cfgames-nginx >/dev/null 2>&1; then
+    echo "Error: --skip-frontend was set, but the cfgames-nginx image does not exist yet. Run a full deploy first." >&2
+    exit 1
+fi
+${build_cmd}
+echo "Build finished. Replacing containers."
+${up_cmd}
 docker compose ps
 EOF
 )
@@ -228,26 +253,23 @@ main() {
     resolve_ssh_target
 
     require_command ssh
-    require_command rsync
-    require_command npm
+    require_command git
 
     log "Deploy target: ${SSH_TARGET}"
     log "Remote path: ${DEPLOY_PATH}"
     log "Branch: ${DEPLOY_BRANCH}"
 
+    if [[ "${SKIP_BUILD}" == true ]]; then
+        log "--skip-build has no effect: the frontend is built on the droplet"
+    fi
+
     prepare_remote
 
     if [[ "${SKIP_FRONTEND}" == false ]]; then
-        if [[ "${SKIP_BUILD}" == false ]]; then
-            build_frontend
-        elif ! ensure_www_index; then
-            echo "Error: --skip-build was set but frontend/www is missing. Run a build first." >&2
-            exit 1
-        fi
-
-        sync_frontend
+        require_command rsync
+        prepare_stickers
     else
-        log "Skipping frontend build and rsync"
+        log "Skipping frontend image rebuild"
     fi
 
     restart_containers

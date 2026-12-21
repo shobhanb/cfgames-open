@@ -12,7 +12,14 @@ $RECYCLE.BIN/
 *.log
 log.txt
 
-/public
+/public/*
+!/public/cfmf.manifest.webmanifest
+!/public/enduro.manifest.webmanifest
+!/public/icons/
+!/public/images/
+
+# Stickers supplied by scripts/deploy.sh when they are not in the checkout.
+/.deploy-stickers/
 
 /.sourcemaps
 /.versions
