@@ -2,7 +2,7 @@ import logging
 from collections.abc import Sequence
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 
 from app.apikey_auth.dependencies import api_key_admin_dependency
 from app.database.dependencies import db_dependency
@@ -31,11 +31,18 @@ heats_setup_router = APIRouter(prefix="/heats_setup", tags=["heats_setup"])
     response_model=list[HeatsSetupModel],
 )
 async def get_heats_setup_list(
+    request: Request,
     db_session: db_dependency,
     _: admin_user_dependency,
 ) -> Sequence[HeatsSetup]:
     """Get all heats setup configurations."""
-    return await get_all_heats_setup(db_session=db_session)
+    setups = await get_all_heats_setup(db_session=db_session)
+    if getattr(request.state, "is_super_admin", False):
+        return setups
+    affiliate_id = getattr(request.state, "admin_affiliate_id", None)
+    if affiliate_id is None:
+        return []
+    return [setup for setup in setups if setup.affiliate_id == affiliate_id]
 
 
 @heats_setup_router.post(

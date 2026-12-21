@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 from firebase_admin import auth as fireauth
 from firebase_admin.auth import ListUsersPage, UserRecord
 from firebase_admin.exceptions import FirebaseError
@@ -10,6 +10,7 @@ from app.athlete.models import Athlete
 from app.database.dependencies import db_dependency
 from app.settings import admin_user_settings
 
+from .affiliate_scope import as_int, claims_dict
 from .dependencies import admin_user_dependency
 from .exceptions import already_assigned_exception, firebase_error, invalid_input_exception
 from .models import FirebaseUser
@@ -110,10 +111,20 @@ async def delete_user(
 
 @firebase_auth_router.get("/all", status_code=status.HTTP_200_OK, response_model=list[FirebaseUserRecord])
 async def get_all_users(
+    request: Request,
     _: admin_user_dependency,
 ) -> list[UserRecord]:
     page: ListUsersPage = fireauth.list_users()
-    return list(page.iterate_all())
+    users = list(page.iterate_all())
+    if getattr(request.state, "is_super_admin", False):
+        return users
+
+    affiliate_id = getattr(request.state, "admin_affiliate_id", None)
+    return [user for user in users if _user_affiliate_id(user) == affiliate_id and affiliate_id is not None]
+
+
+def _user_affiliate_id(user: UserRecord) -> int | None:
+    return as_int(claims_dict(user.custom_claims).get("affiliate_id"))
 
 
 @firebase_auth_router.post("/refresh_all", status_code=status.HTTP_200_OK)
