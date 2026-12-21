@@ -52,3 +52,20 @@ class ReapplyAgeCategoriesResult(CustomBaseModel):
     affiliate_id: int
     year: int
     updated_count: int
+
+
+class TenantBranding(CustomBaseModel):
+    manifest_name: str
+    manifest_short_name: str
+    manifest_id: str
+    manifest_description: str
+    theme_color: str
+    background_color: str
+
+
+class TenantConfig(CustomBaseModel):
+    subdomain: str
+    affiliate_id: int
+    affiliate_name: str
+    year: int
+    branding: TenantBranding

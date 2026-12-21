@@ -1,6 +1,8 @@
 import {
   ApplicationConfig,
+  inject,
   isDevMode,
+  provideAppInitializer,
   provideZoneChangeDetection,
 } from '@angular/core';
 import {
@@ -54,6 +56,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding()
     ),
     AppConfigService,
+    provideAppInitializer(() => inject(AppConfigService).loadFromBackend()),
     {
       provide: ApiConfiguration,
       useFactory: (appConfigService: AppConfigService) => {

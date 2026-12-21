@@ -1,12 +1,57 @@
-export BACKEND_URL="http://localhost:8000"
-export YEAR="2026"
-export AFFILIATE_ID="31316" #CFMF
-# export AFFILIATE_ID="13774" #Blackfire
-# export AFFILIATE_ID="22847" #ITCF
-# export AFFILIATE_ID="2539" #Enduro
-# export AFFILIATE_ID="29255" #9one
-# export AFFILIATE_ID="27414" #Kaali
-curl -X "POST" \
-  "${BACKEND_URL}/cfgames/apikey-refresh?affiliate_id=${AFFILIATE_ID}&year=${YEAR}" \
-  -H "accept: application/json" \
-  -H "X-API-KEY: ${ADMIN_API_KEY}"
+#!/bin/sh
+# Refresh CrossFit scores for every gym in the backend tenant list.
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export BACKEND_URL="${BACKEND_URL:-http://localhost:8000}"
+
+if [ -z "${ADMIN_API_KEY:-}" ] && [ -f "$SCRIPT_DIR/.env" ]; then
+  ADMIN_API_KEY=$(sed -n 's/^[[:space:]]*ADMIN_API_KEY[[:space:]]*=[[:space:]]*//p' "$SCRIPT_DIR/.env" | tail -n 1 | tr -d '\r')
+  ADMIN_API_KEY=$(printf '%s' "$ADMIN_API_KEY" | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")
+  export ADMIN_API_KEY
+fi
+
+if [ -z "${ADMIN_API_KEY:-}" ]; then
+  echo "ADMIN_API_KEY is not set and was not found in $SCRIPT_DIR/.env" >&2
+  exit 1
+fi
+
+tenants=$(curl -fsS "${BACKEND_URL}/affiliate_config/tenants" -H "accept: application/json") || {
+  echo "Could not load the gym list from ${BACKEND_URL}/affiliate_config/tenants" >&2
+  exit 1
+}
+
+if command -v python3 >/dev/null 2>&1; then
+  rows=$(printf '%s' "$tenants" | python3 -c '
+import json, sys
+for tenant in json.load(sys.stdin):
+    print(tenant["affiliate_id"], tenant["year"], tenant["subdomain"])
+')
+else
+  rows=$(printf '%s' "$tenants" | jq -r '.[] | "\(.affiliate_id) \(.year) \(.subdomain)"')
+fi
+
+if [ -z "$rows" ]; then
+  echo "The backend returned no gyms to refresh" >&2
+  exit 1
+fi
+
+status=0
+failures=$(mktemp)
+printf '%s\n' "$rows" | while read -r affiliate_id year subdomain; do
+  [ -n "$affiliate_id" ] || continue
+  echo "Refreshing ${subdomain} (affiliate ${affiliate_id}, year ${year})"
+  if ! curl -fsS -X POST \
+      "${BACKEND_URL}/cfgames/apikey-refresh?affiliate_id=${affiliate_id}&year=${year}" \
+      -H "accept: application/json" \
+      -H "X-API-KEY: ${ADMIN_API_KEY}"; then
+    echo "Refresh failed for ${subdomain}" >&2
+    echo "$subdomain" >> "$failures"
+  fi
+  echo
+done
+if [ -s "$failures" ]; then
+  status=1
+fi
+rm -f "$failures"
+
+exit "$status"

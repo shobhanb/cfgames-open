@@ -9,7 +9,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from app.affiliate_config.views import affiliate_config_router
+from app.affiliate_config.tenants import AffiliateTenant as _AffiliateTenant  # noqa: F401  registers the table
+from app.affiliate_config.tenants import seed_affiliate_tenants
+from app.affiliate_config.views import affiliate_config_router, manifest_router
 from app.appreciation.views import appreciation_router
 from app.appreciation_status.views import appreciation_open_router
 from app.athlete.views import athlete_router
@@ -52,6 +54,9 @@ async def lifespan(_: FastAPI) -> AsyncGenerator:
         async with session_manager.connect() as conn:
             await conn.run_sync(Base.metadata.create_all)
             await ensure_affiliate_config_age_category_rules(conn)
+
+    async with session_manager.session() as session:
+        await seed_affiliate_tenants(session)
 
     yield
 
@@ -102,6 +107,7 @@ app.include_router(heats_setup_router)
 app.include_router(heat_assignments_router)
 app.include_router(home_blog_router)
 app.include_router(affiliate_config_router)
+app.include_router(manifest_router)
 
 app.add_middleware(
     CORSMiddleware,
