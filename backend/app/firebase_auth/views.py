@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import APIRouter, Request, status
+from fastapi.concurrency import run_in_threadpool
 from firebase_admin import auth as fireauth
 from firebase_admin.auth import ListUsersPage, UserRecord
 from firebase_admin.exceptions import FirebaseError
@@ -55,7 +56,8 @@ async def create_user(
     affiliate_name = athlete.affiliate_name
 
     try:
-        user: UserRecord = fireauth.create_user(
+        user: UserRecord = await run_in_threadpool(
+            fireauth.create_user,
             email=user_info.email,
             password=user_info.password,
             display_name=user_info.display_name,
@@ -80,7 +82,11 @@ async def create_user(
         user_custom_claims.super_admin = False
 
     try:
-        fireauth.set_custom_user_claims(uid=user.uid, custom_claims=user_custom_claims.model_dump_json())
+        await run_in_threadpool(
+            fireauth.set_custom_user_claims,
+            uid=user.uid,
+            custom_claims=user_custom_claims.model_dump_json(),
+        )
     except ValueError as e:
         msg = "Invalid UID for custom claims"
         raise invalid_input_exception(msg) from e
@@ -104,12 +110,16 @@ async def update_user_admin_rights(
     uid: str,
     admin: bool,  # noqa: FBT001
 ) -> None:
-    user: UserRecord = fireauth.get_user(uid=uid)
+    user: UserRecord = await run_in_threadpool(fireauth.get_user, uid=uid)
     claims = user.custom_claims or {}
     validated_claims = FirebaseCustomClaims.model_validate(claims)
     validated_claims.admin = admin
 
-    fireauth.set_custom_user_claims(uid=user.uid, custom_claims=validated_claims.model_dump_json())
+    await run_in_threadpool(
+        fireauth.set_custom_user_claims,
+        uid=user.uid,
+        custom_claims=validated_claims.model_dump_json(),
+    )
 
 
 @firebase_auth_router.get("/user/{uid}", status_code=status.HTTP_200_OK, response_model=FirebaseUserRecord)
@@ -117,7 +127,7 @@ async def get_user_info(
     _: admin_user_dependency,
     uid: str,
 ) -> UserRecord:
-    return fireauth.get_user(uid)
+    return await run_in_threadpool(fireauth.get_user, uid)
 
 
 @firebase_auth_router.delete("/user/{uid}", status_code=status.HTTP_202_ACCEPTED)
@@ -126,7 +136,7 @@ async def delete_user(
     db_session: db_dependency,
     uid: str,
 ) -> None:
-    fireauth.delete_user(uid)
+    await run_in_threadpool(fireauth.delete_user, uid)
     user = await FirebaseUser.find(async_session=db_session, uid=uid)
     if user:
         await user.delete(async_session=db_session)
@@ -137,13 +147,18 @@ async def get_all_users(
     request: Request,
     _: admin_user_dependency,
 ) -> list[UserRecord]:
-    page: ListUsersPage = fireauth.list_users()
-    users = list(page.iterate_all())
+    users = await run_in_threadpool(_list_all_firebase_users)
     if getattr(request.state, "is_super_admin", False):
         return users
 
     affiliate_id = getattr(request.state, "admin_affiliate_id", None)
     return [user for user in users if _user_affiliate_id(user) == affiliate_id and affiliate_id is not None]
+
+
+def _list_all_firebase_users() -> list[UserRecord]:
+    # iterate_all() requests each following page, so the whole listing stays in the thread.
+    page: ListUsersPage = fireauth.list_users()
+    return list(page.iterate_all())
 
 
 def _user_affiliate_id(user: UserRecord) -> int | None:
@@ -155,8 +170,7 @@ async def refresh_all_firebase_userdata(
     _: api_key_admin_dependency,
     db_session: db_dependency,
 ) -> None:
-    page: ListUsersPage = fireauth.list_users()
-    user_list: list[UserRecord] = list(page.iterate_all())
+    user_list = await run_in_threadpool(_list_all_firebase_users)
 
     await FirebaseUser.delete_all(async_session=db_session)
 

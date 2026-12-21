@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from firebase_admin import auth as fireauth
 from firebase_admin.auth import UserNotFoundError
 from sqlalchemy import select
@@ -232,7 +233,7 @@ async def target_user_affiliates(
     super_admin = False
 
     try:
-        firebase_user = fireauth.get_user(uid)
+        firebase_user = await run_in_threadpool(fireauth.get_user, uid)
     except UserNotFoundError:
         firebase_user = None
 

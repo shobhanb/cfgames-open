@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from firebase_admin.auth import verify_id_token
 
@@ -17,7 +18,9 @@ async def get_firebase_user_from_token(
     token: Annotated[HTTPAuthorizationCredentials, Depends(firebase_bearer_scheme)],
 ) -> dict:
     try:
-        return verify_id_token(token.credentials, clock_skew_seconds=10)
+        return await run_in_threadpool(
+            verify_id_token, token.credentials, clock_skew_seconds=10
+        )
     except Exception as e:
         raise unauthorised_exception() from e
 
