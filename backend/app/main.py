@@ -30,7 +30,7 @@ from app.judge_availability.views import judge_availability_router
 from app.judges.views import judges_router
 from app.preferred_athletes.views import preferred_athletes_router
 from app.score.views import score_router
-from app.settings import env_settings, url_settings
+from app.settings import auth_settings, env_settings, url_settings
 from app.sidescore.views import sidescore_router
 
 log = logging.getLogger("uvicorn.error")
@@ -58,6 +58,20 @@ async def lifespan(_: FastAPI) -> AsyncGenerator:
 
 ENVIRONMENT = env_settings.environment
 DEV_ENVIRONMENTS = {"local", "dev", "test"}
+DEFAULT_ADMIN_API_KEY = "secret"
+
+
+def ensure_admin_api_key_configured() -> None:
+    """Refuse to start outside development while the admin API key is unset or default."""
+    if ENVIRONMENT in DEV_ENVIRONMENTS:
+        return
+    if auth_settings.admin_api_key.strip() in {"", DEFAULT_ADMIN_API_KEY}:
+        raise RuntimeError(
+            "ADMIN_API_KEY must be set to a non-default value when ENVIRONMENT is not a development environment."
+        )
+
+
+ensure_admin_api_key_configured()
 
 app_configs: dict[str, Any] = {
     "debug": ENVIRONMENT in DEV_ENVIRONMENTS,
