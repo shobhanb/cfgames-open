@@ -4,7 +4,9 @@ from fastapi import APIRouter, Request, status
 from firebase_admin import auth as fireauth
 from firebase_admin.auth import ListUsersPage, UserRecord
 from firebase_admin.exceptions import FirebaseError
+from sqlalchemy import func, select
 
+from app.affiliate_config.models import AffiliateConfig
 from app.apikey_auth.dependencies import api_key_admin_dependency
 from app.athlete.models import Athlete
 from app.database.dependencies import db_dependency
@@ -27,9 +29,30 @@ async def create_user(
     db_session: db_dependency,
     user_info: CreateUser,
 ) -> None:
+    signup_year = await db_session.scalar(
+        select(func.max(AffiliateConfig.year)).where(AffiliateConfig.affiliate_id == user_info.affiliate_id)
+    )
+    if signup_year is None:
+        signup_year = await db_session.scalar(
+            select(func.max(Athlete.year)).where(Athlete.affiliate_id == user_info.affiliate_id)
+        )
+
+    athlete = None
+    if signup_year is not None:
+        athlete = await Athlete.find(
+            async_session=db_session,
+            crossfit_id=user_info.crossfit_id,
+            affiliate_id=user_info.affiliate_id,
+            year=signup_year,
+        )
+    if athlete is None:
+        raise invalid_input_exception("Athlete was not found for this affiliate and year")
+
     athlete_assigned = await FirebaseUser.find(async_session=db_session, crossfit_id=user_info.crossfit_id)
     if athlete_assigned:
         raise already_assigned_exception()
+
+    affiliate_name = athlete.affiliate_name
 
     try:
         user: UserRecord = fireauth.create_user(
@@ -46,7 +69,7 @@ async def create_user(
     user_custom_claims = FirebaseCustomClaims(
         crossfit_id=user_info.crossfit_id,
         affiliate_id=user_info.affiliate_id,
-        affiliate_name=user_info.affiliate_name,
+        affiliate_name=affiliate_name,
     )
 
     if user.email == admin_user_settings.admin_user_email:
@@ -69,7 +92,7 @@ async def create_user(
         uid=user.uid,
         crossfit_id=user_info.crossfit_id,
         affiliate_id=user_info.affiliate_id,
-        affiliate_name=user_info.affiliate_name,
+        affiliate_name=affiliate_name,
     )
     db_session.add(firebase_user)
     await db_session.commit()

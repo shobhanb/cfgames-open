@@ -260,6 +260,7 @@ export class SignupPage implements OnInit {
     this.apiAthlete
       .getAthleteListAthleteListGet({
         affiliate_id: this.config.affiliateId,
+        year: this.config.year,
       })
       .subscribe({
         next: (value: apiAffiliateAthlete[]) => {
