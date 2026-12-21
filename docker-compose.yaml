@@ -5,8 +5,9 @@ services:
       dockerfile: Dockerfile
     image: backend
     restart: unless-stopped
+    # Reachable from the host for the cron refresh and init scripts, but not from outside the server.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./backend/database.db:/app/database.db
       - ./backend/.env:/app/.env:ro
