@@ -47,7 +47,7 @@ async def create_event(
         start_date=event_data.start_date,
     )
     db_session.add(new_event)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(new_event)
     return new_event
 
@@ -66,7 +66,7 @@ async def update_event(
         event.start_date = event_data.start_date
 
     db_session.add(event)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(event)
     return event
 

@@ -46,7 +46,7 @@ async def add_open_appreciation_status(
 
     appreciation_status = AppreciationStatus(**data.model_dump())
     db_session.add(appreciation_status)
-    await db_session.commit()
+    await db_session.flush()
 
 
 @appreciation_open_router.delete(

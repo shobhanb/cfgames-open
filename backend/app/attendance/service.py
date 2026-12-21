@@ -65,11 +65,11 @@ async def update_db_attendance(
         )
         new_attendance = Attendance(crossfit_id=athlete.crossfit_id, year=year, ordinal=ordinal)
         db_session.add(new_attendance)
-        await db_session.commit()
+        await db_session.flush()
 
     if not attendance and attendance_record:
         await db_session.delete(attendance_record)
-        await db_session.commit()
+        await db_session.flush()
 
     stmt = (
         select(Athlete.year, Athlete.affiliate_id, Athlete.name, Athlete.crossfit_id, Attendance.ordinal)

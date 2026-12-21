@@ -260,7 +260,7 @@ async def process_cf_data(  # noqa: C901, PLR0912
                     )
                     db_session.add(event_score)
 
-    await db_session.commit()
+    await db_session.flush()
 
     await update_affiliate_scores(db_session=db_session, affiliate_id=affiliate_id, year=year)
 
@@ -272,7 +272,7 @@ async def process_cf_data(  # noqa: C901, PLR0912
     else:
         new_cf_games_data = CfGamesData(affiliate_id=affiliate_id, year=year, timestamp=datetime.now(UTC))
         db_session.add(new_cf_games_data)
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "affiliate_id": affiliate_id,
@@ -339,7 +339,7 @@ async def apply_participation_score(
         .values(participation_score=config.participation_score)
     )
     await db_session.execute(update_stmt)
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def apply_ranks(
@@ -365,7 +365,7 @@ async def apply_ranks(
     ranks = await db_session.execute(select_stmt)
     values = ranks.mappings().all()
     await db_session.execute(update(Score), [dict(x) for x in values])
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def apply_top3_score(
@@ -412,7 +412,7 @@ async def apply_top3_score(
 
     update_stmt = update(Score).where(Score.id.in_(top3_stmt.scalar_subquery())).values(top3_score=config.top3_score)
     await db_session.execute(update_stmt)
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def apply_attendance_scores(
@@ -452,7 +452,7 @@ async def apply_attendance_scores(
     )
 
     await db_session.execute(update_stmt)
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def apply_judge_score(
@@ -509,7 +509,7 @@ async def apply_judge_score(
         )
         await db_session.execute(update_stmt)
 
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def apply_individual_side_scores(
@@ -573,7 +573,7 @@ async def apply_individual_side_scores(
     if rookie_values:
         await db_session.execute(update(Score), [dict(x) for x in rookie_values])
 
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def apply_side_scores(
@@ -622,15 +622,15 @@ async def apply_side_scores(
             if side_score.score_type == "side_challenge":
                 score.side_challenge_score = side_score.score
                 db_session.add(score)
-                await db_session.commit()
+                await db_session.flush()
             elif side_score.score_type == "spirit":
                 score.spirit_score = side_score.score
                 db_session.add(score)
-                await db_session.commit()
+                await db_session.flush()
             elif side_score.score_type == "social_media":
                 score.social_media_score = side_score.score
                 db_session.add(score)
-                await db_session.commit()
+                await db_session.flush()
 
 
 async def apply_total_individual_score(
@@ -657,7 +657,7 @@ async def apply_total_individual_score(
     results = await db_session.execute(select_stmt)
     values = results.mappings().all()
     await db_session.execute(update(Score), [dict(x) for x in values])
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def apply_total_team_score(
@@ -687,4 +687,4 @@ async def apply_total_team_score(
     results = await db_session.execute(select_stmt)
     values = results.mappings().all()
     await db_session.execute(update(Score), [dict(x) for x in values])
-    await db_session.commit()
+    await db_session.flush()

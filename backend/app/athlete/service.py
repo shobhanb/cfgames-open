@@ -147,7 +147,7 @@ async def assign_db_athlete_to_team(
     athlete.team_name = team_name
     athlete.team_role = team_role
     db_session.add(athlete)
-    await db_session.commit()
+    await db_session.flush()
     return await get_db_athlete_detail(db_session=db_session, crossfit_id=crossfit_id, year=year)
 
 
@@ -207,7 +207,7 @@ async def random_assign_db_athletes(
                 athlete.team_name = team
                 assignments.append(AutoTeamAssignmentOutput(name=athlete.name, team_name=team))
                 db_session.add(athlete)
-                await db_session.commit()
+                await db_session.flush()
 
             elif len(athletes) > 0:
                 # Randomly choose one athlete
@@ -218,7 +218,7 @@ async def random_assign_db_athletes(
                 athlete.team_name = team
                 assignments.append(AutoTeamAssignmentOutput(name=athlete.name, team_name=team))
                 db_session.add(athlete)
-                await db_session.commit()
+                await db_session.flush()
 
             else:
                 break
@@ -249,7 +249,7 @@ async def rename_db_team_names(
     )
     await db_session.execute(stmt)
 
-    await db_session.commit()
+    await db_session.flush()
 
     return await get_db_team_names(db_session=db_session, affiliate_id=affiliate_id, year=year)
 

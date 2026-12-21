@@ -37,7 +37,7 @@ async def update_db_individual_side_score(
         appreciation.score_type = input_data.score_type
         appreciation.score = input_data.score
         db_session.add(appreciation)
-        await db_session.commit()
+        await db_session.flush()
     else:
         new_appreciation = IndividualSideScores(
             affiliate_id=input_data.affiliate_id,
@@ -48,7 +48,7 @@ async def update_db_individual_side_score(
             score=input_data.score,
         )
         db_session.add(new_appreciation)
-        await db_session.commit()
+        await db_session.flush()
 
 
 async def delete_db_individual_side_score(

@@ -59,7 +59,7 @@ async def create_preferred_athlete(
         )
         db_session.add(record)
 
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(record)
     return _to_dict(record)
 
@@ -86,7 +86,7 @@ async def update_preferred_athlete(
         record.start_time = data.start_time
 
     db_session.add(record)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(record)
     return _to_dict(record)
 
@@ -132,7 +132,7 @@ async def initialize_preferred_athletes_from_judges(db_session: AsyncSession, af
             db_session.add(new_pref)
             inserted += 1
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "processed": processed,

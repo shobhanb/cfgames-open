@@ -41,7 +41,7 @@ async def add_home_blog(
 ) -> None:
     new_blog = HomeBlog(**data.model_dump(), affiliate_id=affiliate_id, year=year)
     db_session.add(new_blog)
-    await db_session.commit()
+    await db_session.flush()
 
 
 @home_blog_router.patch(
@@ -60,7 +60,7 @@ async def update_home_blog(
         setattr(blog, var, value) if value else None
 
     db_session.add(blog)
-    await db_session.commit()
+    await db_session.flush()
 
 
 @home_blog_router.delete(

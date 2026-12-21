@@ -107,7 +107,7 @@ async def init_judge_availability(
         )
         db_session.add(availability)
 
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def create_judge(
@@ -122,7 +122,7 @@ async def create_judge(
         preferred=judge_data.preferred,
     )
     db_session.add(new_judge)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(new_judge)
 
     # Initialize judge availability
@@ -153,7 +153,7 @@ async def update_judge(
         judge.preferred = judge_data.preferred
 
     db_session.add(judge)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(judge)
 
     # Fetch the judge
@@ -206,7 +206,7 @@ async def initialize_judges(
         )
         db_session.add(new_judge)
 
-    await db_session.commit()
+    await db_session.flush()
 
     # Initialize availability for all newly created judges
     for judge_user_id, _ in judge_data:

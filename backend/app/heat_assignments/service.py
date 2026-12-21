@@ -187,7 +187,7 @@ async def create_heat_assignment(
         is_published=assignment_data.is_published if assignment_data.is_published is not None else False,
     )
     db_session.add(new_assignment)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(new_assignment)
 
     return await get_heat_assignment(db_session=db_session, assignment_id=new_assignment.id)
@@ -242,7 +242,7 @@ async def update_heat_assignment(
         assignment.is_published = assignment_data.is_published
 
     db_session.add(assignment)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(assignment)
 
     return await get_heat_assignment(db_session=db_session, assignment_id=assignment.id)
@@ -269,7 +269,7 @@ async def clear_athlete_from_assignment(
     assignment.preference_nbr = None
 
     db_session.add(assignment)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(assignment)
 
     return await get_heat_assignment(db_session=db_session, assignment_id=assignment.id)
@@ -286,7 +286,7 @@ async def clear_judge_from_assignment(
     assignment.judge_name = None
 
     db_session.add(assignment)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(assignment)
 
     return await get_heat_assignment(db_session=db_session, assignment_id=assignment.id)
@@ -324,7 +324,7 @@ async def delete_heat_assignments_by_criteria(
     for assignment in assignments:
         await assignment.delete(async_session=db_session)
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "deleted_count": len(assignments),
@@ -368,7 +368,7 @@ async def delete_unlocked_heat_assignments(
     for assignment in assignments:
         await assignment.delete(async_session=db_session)
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "deleted_count": len(assignments),
@@ -892,7 +892,7 @@ async def assign_athletes_randomly(
             new_assignments.append(assignment)
             athletes_assigned += count
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "heats_processed": len(heats),
@@ -1070,7 +1070,7 @@ async def assign_judges_randomly(
             judge_assignment_counts[chosen_judge.crossfit_id],
         )
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "heats_processed": len(heats),

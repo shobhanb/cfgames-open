@@ -76,3 +76,10 @@ session_manager = SessionManager(
 async def get_async_session() -> AsyncGenerator:
     async with session_manager.session() as session:
         yield session
+        # One commit for the whole request, after the endpoint and response
+        # validation succeed. An exception skips this and the session rolls back.
+        try:
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise

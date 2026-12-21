@@ -38,7 +38,7 @@ async def update_db_sidescores(  # noqa: PLR0913
     if sidescore:
         sidescore.score = score
         db_session.add(sidescore)
-        await db_session.commit()
+        await db_session.flush()
         return sidescore
 
     new_sidescore = SideScore(
@@ -50,7 +50,7 @@ async def update_db_sidescores(  # noqa: PLR0913
         score=score,
     )
     db_session.add(new_sidescore)
-    await db_session.commit()
+    await db_session.flush()
     return new_sidescore
 
 

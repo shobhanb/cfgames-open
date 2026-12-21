@@ -67,11 +67,11 @@ async def initialize_heats_setup(
             existing_heat.interval = heat_data.interval
             existing_heat.max_athletes = heat_data.max_athletes
             db_session.add(existing_heat)
-            await db_session.commit()
+            await db_session.flush()
         else:
             new_heat = HeatsSetup(**heat_data.model_dump(exclude={"id"}))
             db_session.add(new_heat)
-            await db_session.commit()
+            await db_session.flush()
 
 
 @heats_setup_router.get(

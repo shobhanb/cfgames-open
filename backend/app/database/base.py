@@ -51,12 +51,12 @@ class Base(DeclarativeBase):
 
     async def delete(self, async_session: AsyncSession) -> None:
         await async_session.delete(self)
-        await async_session.commit()
+        await async_session.flush()
 
     async def update(self, async_session: AsyncSession, **kwargs: dict[str, Any]) -> Self:
         for key, value in kwargs.items():
             setattr(self, key, value)
-        await async_session.commit()
+        await async_session.flush()
         return self
 
     @classmethod

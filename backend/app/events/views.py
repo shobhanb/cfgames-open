@@ -54,11 +54,11 @@ async def add_update_cfevents(
             existing_event.event = event_data.event
             existing_event.start_date = event_data.start_date
             db_session.add(existing_event)
-            await db_session.commit()
+            await db_session.flush()
         else:
             new_event = Events(**event_data.model_dump())
             db_session.add(new_event)
-            await db_session.commit()
+            await db_session.flush()
 
 
 @cf_events_router.get(

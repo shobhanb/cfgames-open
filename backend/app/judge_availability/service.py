@@ -79,7 +79,7 @@ async def create_judge_availability(
         available=availability_data.available,
     )
     db_session.add(new_availability)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(new_availability)
 
     # Fetch the availability
@@ -106,7 +106,7 @@ async def update_judge_availability(
         availability.available = availability_data.available
 
     db_session.add(availability)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(availability)
 
     # Fetch the availability

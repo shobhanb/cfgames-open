@@ -78,7 +78,7 @@ async def init_assign_db_athlete_prefs(
             time_pref = AthleteTimePref(crossfit_id=crossfit_id, preference_nbr=nbr, preference=pref)
             db_session.add(time_pref)
 
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def update_db_user_prefs(
@@ -92,7 +92,7 @@ async def update_db_user_prefs(
     for pref_data in prefs:
         db_session.add(AthleteTimePref(**pref_data.model_dump(), crossfit_id=crossfit_id))
 
-    await db_session.commit()
+    await db_session.flush()
 
 
 async def initialize_2025_prefs(db_session: AsyncSession) -> dict[str, Any]:
@@ -137,7 +137,7 @@ async def initialize_2025_prefs(db_session: AsyncSession) -> dict[str, Any]:
     for crossfit_id, prefs in athlete_prefs_map.items():
         delete_stmt = delete(AthleteTimePref).where(AthleteTimePref.crossfit_id == crossfit_id)
         await db_session.execute(delete_stmt)
-        await db_session.commit()
+        await db_session.flush()
 
         for idx, pref in enumerate(prefs):
             # Insert preferences
@@ -149,7 +149,7 @@ async def initialize_2025_prefs(db_session: AsyncSession) -> dict[str, Any]:
             db_session.add(new_pref)
             inserted += 1
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "processed": processed,

@@ -95,7 +95,7 @@ async def create_heat(
         max_athletes=heat_data.max_athletes,
     )
     db_session.add(new_heat)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(new_heat)
     return new_heat
 
@@ -135,7 +135,7 @@ async def update_heat(
         heat.max_athletes = heat_data.max_athletes
 
     db_session.add(heat)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(heat)
     return heat
 
@@ -198,7 +198,7 @@ async def delete_heats_by_criteria(
     for heat in heats:
         await db_session.delete(heat)
 
-    await db_session.commit()
+    await db_session.flush()
     return count
 
 
@@ -300,7 +300,7 @@ async def create_heats_based_on_setup(
             current_time = next_datetime.time()
             heat_number += 1
 
-    await db_session.commit()
+    await db_session.flush()
 
     for heat in created_heats:
         await db_session.refresh(heat)
@@ -328,7 +328,7 @@ async def toggle_heat_assignments_published(
         assignment.is_published = published
         db_session.add(assignment)
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "updated_count": len(assignments),
@@ -356,7 +356,7 @@ async def toggle_heat_assignments_locked(
         assignment.is_locked = locked
         db_session.add(assignment)
 
-    await db_session.commit()
+    await db_session.flush()
 
     return {
         "updated_count": len(assignments),

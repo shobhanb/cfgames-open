@@ -101,7 +101,7 @@ async def create_user(
         affiliate_name=affiliate_name,
     )
     db_session.add(firebase_user)
-    await db_session.commit()
+    await db_session.flush()
 
 
 @firebase_auth_router.post("/change-admin/{uid}", status_code=status.HTTP_202_ACCEPTED)
@@ -185,7 +185,7 @@ async def refresh_all_firebase_userdata(
             )
             db_session.add(firebase_user)
 
-    await db_session.commit()
+    await db_session.flush()
 
 
 @firebase_auth_router.get(

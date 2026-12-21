@@ -49,7 +49,7 @@ async def create_heats_setup(
         max_athletes=heat_data.max_athletes,
     )
     db_session.add(new_heat)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(new_heat)
     return new_heat
 
@@ -74,7 +74,7 @@ async def update_heats_setup(
         heat.max_athletes = heat_data.max_athletes
 
     db_session.add(heat)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(heat)
     return heat
 

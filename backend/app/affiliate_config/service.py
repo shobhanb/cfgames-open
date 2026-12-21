@@ -72,7 +72,7 @@ async def create_db_affiliate_config(
         age_category_rules=rules,
     )
     db_session.add(new_config)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(new_config)
     return new_config
 
@@ -94,7 +94,7 @@ async def update_db_affiliate_config(
         setattr(config, key, value)
 
     db_session.add(config)
-    await db_session.commit()
+    await db_session.flush()
     await db_session.refresh(config)
     return config
 
@@ -165,7 +165,7 @@ async def reapply_age_categories(
             updated_count += 1
 
     if updated_count:
-        await db_session.commit()
+        await db_session.flush()
 
     return ReapplyAgeCategoriesResult(
         affiliate_id=affiliate_id,

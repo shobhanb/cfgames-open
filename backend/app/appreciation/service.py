@@ -66,7 +66,7 @@ async def update_db_appreciation(
         appreciation = Appreciation(**input_data.model_dump())
         db_session.add(appreciation)
 
-    await db_session.commit()
+    await db_session.flush()
     return appreciation
 
 
