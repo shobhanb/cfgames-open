@@ -1,29 +1,11 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { AffiliateConfigService } from './affiliate-config.service';
 
 export const GENDERS = ['M', 'F'] as const;
 
-export const AGE_CATEGORIES_PRE_2026 = [
-  'U18',
-  'Open',
-  'Masters',
-  'Masters 55+',
-] as const;
-
-export const AGE_CATEGORIES_2026_PLUS = [
-  'U18',
-  'Open',
-  'Masters 35-45',
-  'Masters 45-55',
-  'Masters 55+',
-] as const;
-
-export const ALL_AGE_CATEGORIES = [
-  ...new Set([...AGE_CATEGORIES_PRE_2026, ...AGE_CATEGORIES_2026_PLUS]),
-] as const;
-
 export type Gender = (typeof GENDERS)[number];
-export type AgeCategory = (typeof ALL_AGE_CATEGORIES)[number];
+export type AgeCategory = string;
 
 export interface ScoreFilter {
   gender: Gender;
@@ -36,10 +18,11 @@ export interface ScoreFilter {
 })
 export class ScoreFilterService {
   private authService = inject(AuthService);
+  private affiliateConfig = inject(AffiliateConfigService);
 
   private _scoreFilter = signal<ScoreFilter>({
     gender: 'F',
-    ageCategory: 'Masters',
+    ageCategory: 'Open',
     team: 'All',
   });
 
@@ -59,40 +42,56 @@ export class ScoreFilterService {
     });
   }
 
-  getAgeCategories(year: number): readonly AgeCategory[] {
-    return year >= 2026 ? AGE_CATEGORIES_2026_PLUS : AGE_CATEGORIES_PRE_2026;
+  /** Ordered age categories for the current affiliate+year (from AffiliateConfig). */
+  getAgeCategories(_year?: number): readonly AgeCategory[] {
+    return this.affiliateConfig.ageCategoryNames();
   }
 
-  validateCategory(category: AgeCategory, year: number): AgeCategory {
-    const validCategories = this.getAgeCategories(year);
-    if ((validCategories as readonly string[]).includes(category)) {
+  validateCategory(category: AgeCategory, _year?: number): AgeCategory {
+    const validCategories = this.getAgeCategories();
+    if (validCategories.includes(category)) {
       return category;
     }
 
-    if (year >= 2026) {
-      // Mapping old -> new
-      if (category === 'Masters') {
-        return 'Masters 35-45';
+    // Legacy Masters ↔ Masters 35-45/45-55 mapping when switching seasons
+    if (category === 'Masters') {
+      const split = validCategories.find((c) => c.startsWith('Masters 35'));
+      if (split) {
+        return split;
       }
-    } else {
-      // Mapping new -> old
-      if (category === 'Masters 35-45' || category === 'Masters 45-55') {
+    }
+    if (category === 'Masters 35-45' || category === 'Masters 45-55') {
+      if (validCategories.includes('Masters')) {
         return 'Masters';
       }
     }
 
-    // Default fallback
-    return 'Open';
+    return validCategories.includes('Open')
+      ? 'Open'
+      : (validCategories[0] ?? 'Open');
   }
 
   constructor() {
-    // this.eventService.initialize(); // Add this line
     effect(() => {
       if (this.authService.athlete()) {
         this.setFilter({
           gender: this.authService.athlete()?.gender,
           ageCategory: this.authService.athlete()?.age_category,
           team: this.authService.athlete()?.team_name,
+        });
+      }
+    });
+
+    // When config loads, ensure current filter category is valid for this tenant/year
+    effect(() => {
+      const categories = this.affiliateConfig.ageCategoryNames();
+      if (!categories.length) {
+        return;
+      }
+      const current = this._scoreFilter().ageCategory;
+      if (!categories.includes(current)) {
+        this.setFilter({
+          ageCategory: this.validateCategory(current),
         });
       }
     });

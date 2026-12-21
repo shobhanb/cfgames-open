@@ -17,6 +17,7 @@ from app.athlete_prefs.views import athlete_prefs_router
 from app.attendance.views import attendance_router
 from app.cf_games.views import cf_games_router
 from app.database.base import Base
+from app.database.bootstrap import ensure_affiliate_config_age_category_rules
 from app.database.core import session_manager
 from app.events.views import cf_events_router
 from app.firebase_auth.views import firebase_auth_router
@@ -50,6 +51,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator:
     else:
         async with session_manager.connect() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await ensure_affiliate_config_age_category_rules(conn)
 
     yield
 

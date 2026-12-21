@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.affiliate_config.service import get_age_category_names_for_affiliate
 from app.firebase_auth.models import FirebaseUser
 from app.judges.models import Judges
 
@@ -158,7 +159,11 @@ async def random_assign_db_athletes(
     assign_to_team_names: list[str],
 ) -> list[AutoTeamAssignmentOutput]:
     genders = ["F", "M"]
-    age_categories = ["U18", "Masters 55+", "Masters 45-55", "Masters 35-45", "Masters", "Open"]
+    age_categories = await get_age_category_names_for_affiliate(
+        db_session=db_session,
+        affiliate_id=affiliate_id,
+        year=year,
+    )
 
     assignments = []
 

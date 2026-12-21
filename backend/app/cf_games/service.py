@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.affiliate_config.age_categories import resolve_age_category
 from app.affiliate_config.service import get_config_or_defaults
 from app.athlete.models import Athlete
 from app.athlete_prefs.service import init_assign_db_athlete_prefs
@@ -186,6 +187,13 @@ async def process_cf_data(  # noqa: C901, PLR0912
     if entrant_list is None or scores_list is None:
         entrant_list, scores_list = await get_cf_data(affiliate_id, year)
 
+    affiliate_config = await get_config_or_defaults(
+        db_session=db_session,
+        affiliate_id=affiliate_id,
+        year=year,
+    )
+    age_category_rules = affiliate_config.age_category_rules
+
     for entrant, scores in zip(entrant_list, scores_list, strict=True):
         try:
             entrant_model = CFEntrantInputModel.model_validate(entrant)
@@ -197,11 +205,21 @@ async def process_cf_data(  # noqa: C901, PLR0912
             (Athlete.crossfit_id == entrant_model.crossfit_id) & (Athlete.year == year),
         )
         athlete = await db_session.scalar(select_athlete_stmt)
+        resolved_age_category = resolve_age_category(
+            entrant_model.division_id,
+            age_category_rules,
+            year=year,
+        )
         if athlete:
             for var, value in vars(entrant_model).items():
                 setattr(athlete, var, value) if value else None
+            athlete.age_category = resolved_age_category
         else:
-            athlete = Athlete(**entrant_model.model_dump(), year=year)
+            athlete = Athlete(
+                **entrant_model.model_dump(),
+                year=year,
+                age_category=resolved_age_category,
+            )
             db_session.add(athlete)
             await init_assign_db_athlete_prefs(db_session=db_session, crossfit_id=athlete.crossfit_id)
 

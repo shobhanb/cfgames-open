@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Integer, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.affiliate_config.constants import (
@@ -13,6 +13,7 @@ from app.affiliate_config.constants import (
     JUDGE_SCORE,
     PARTICIPATION_SCORE,
     TOP3_SCORE,
+    default_age_category_rules,
 )
 from app.database.base import Base
 
@@ -37,3 +38,9 @@ class AffiliateConfig(Base):
     # App Configuration
     use_scheduling: Mapped[bool] = mapped_column(Boolean, default=True)
     use_appreciation: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    # Ordered rules: [{name, division_ids}, ...] — see constants.py for shape
+    age_category_rules: Mapped[list] = mapped_column(
+        JSON,
+        default=lambda: default_age_category_rules(2026),
+    )

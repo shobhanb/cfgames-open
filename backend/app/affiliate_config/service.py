@@ -1,5 +1,9 @@
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.athlete.models import Athlete
+
+from .age_categories import age_category_names, resolve_age_category
 from .constants import (
     ATTENDANCE_SCORE,
     DEFAULT_APPRECIATION_SCORE,
@@ -10,9 +14,14 @@ from .constants import (
     JUDGE_SCORE,
     PARTICIPATION_SCORE,
     TOP3_SCORE,
+    default_age_category_rules,
 )
 from .models import AffiliateConfig
-from .schemas import AffiliateConfigCreate, AffiliateConfigUpdate
+from .schemas import (
+    AffiliateConfigCreate,
+    AffiliateConfigUpdate,
+    ReapplyAgeCategoriesResult,
+)
 
 
 async def get_db_affiliate_config(
@@ -43,6 +52,9 @@ async def create_db_affiliate_config(
     db_session: AsyncSession,
     config_data: AffiliateConfigCreate,
 ) -> AffiliateConfig:
+    rules = [rule.model_dump() for rule in config_data.age_category_rules] or default_age_category_rules(
+        config_data.year,
+    )
     new_config = AffiliateConfig(
         affiliate_id=config_data.affiliate_id,
         year=config_data.year,
@@ -57,6 +69,7 @@ async def create_db_affiliate_config(
         social_media_score=config_data.social_media_score,
         use_scheduling=config_data.use_scheduling,
         use_appreciation=config_data.use_appreciation,
+        age_category_rules=rules,
     )
     db_session.add(new_config)
     await db_session.commit()
@@ -108,6 +121,8 @@ async def get_config_or_defaults(
     config = await get_db_affiliate_config(db_session=db_session, affiliate_id=affiliate_id, year=year)
 
     if config:
+        if not config.age_category_rules:
+            config.age_category_rules = default_age_category_rules(year)
         return config
 
     # Return a config object with default values (not saved to DB)
@@ -123,4 +138,46 @@ async def get_config_or_defaults(
         side_challenge_score=DEFAULT_SIDE_CHALLENGE_SCORE,
         spirit_score=DEFAULT_SPIRIT_SCORE,
         social_media_score=DEFAULT_SOCIAL_MEDIA_SCORE,
+        age_category_rules=default_age_category_rules(year),
     )
+
+
+async def reapply_age_categories(
+    db_session: AsyncSession,
+    affiliate_id: int,
+    year: int,
+) -> ReapplyAgeCategoriesResult:
+    """Rewrite Athlete.age_category for affiliate+year from current AffiliateConfig rules."""
+    config = await get_config_or_defaults(db_session=db_session, affiliate_id=affiliate_id, year=year)
+    rules = config.age_category_rules
+
+    stmt = select(Athlete).where(
+        (Athlete.affiliate_id == affiliate_id) & (Athlete.year == year),
+    )
+    result = await db_session.execute(stmt)
+    athletes = result.scalars().all()
+
+    updated_count = 0
+    for athlete in athletes:
+        new_category = resolve_age_category(athlete.division_id, rules, year=year)
+        if athlete.age_category != new_category:
+            athlete.age_category = new_category
+            updated_count += 1
+
+    if updated_count:
+        await db_session.commit()
+
+    return ReapplyAgeCategoriesResult(
+        affiliate_id=affiliate_id,
+        year=year,
+        updated_count=updated_count,
+    )
+
+
+async def get_age_category_names_for_affiliate(
+    db_session: AsyncSession,
+    affiliate_id: int,
+    year: int,
+) -> list[str]:
+    config = await get_config_or_defaults(db_session=db_session, affiliate_id=affiliate_id, year=year)
+    return age_category_names(config.age_category_rules, year)

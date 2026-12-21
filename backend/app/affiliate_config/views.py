@@ -2,13 +2,19 @@ from fastapi import APIRouter, status
 
 from app.apikey_auth.dependencies import api_key_admin_dependency
 from app.database.dependencies import db_dependency
+from app.firebase_auth.dependencies import admin_user_dependency
 
 from .constants import AFFILIATE_CONFIG_DEFAULTS
 from .models import AffiliateConfig
-from .schemas import AffiliateConfigCreate, AffiliateConfigModel
+from .schemas import (
+    AffiliateConfigCreate,
+    AffiliateConfigModel,
+    ReapplyAgeCategoriesResult,
+)
 from .service import (
     create_db_affiliate_config,
     get_db_affiliate_config,
+    reapply_age_categories,
 )
 
 affiliate_config_router = APIRouter(
@@ -47,3 +53,25 @@ async def initialize_affiliate_config(
         config = await create_db_affiliate_config(db_session=db_session, config_data=config_data)
         configs.append(config)
     return configs
+
+
+@affiliate_config_router.post(
+    "/{affiliate_id}/{year}/reapply_age_categories",
+    status_code=status.HTTP_200_OK,
+    response_model=ReapplyAgeCategoriesResult,
+)
+async def reapply_affiliate_age_categories(
+    db_session: db_dependency,
+    affiliate_id: int,
+    year: int,
+    _: admin_user_dependency,
+) -> ReapplyAgeCategoriesResult:
+    """Recompute Athlete.age_category from AffiliateConfig.age_category_rules.
+
+    Call this after editing age_category_rules directly in the database.
+    """
+    return await reapply_age_categories(
+        db_session=db_session,
+        affiliate_id=affiliate_id,
+        year=year,
+    )

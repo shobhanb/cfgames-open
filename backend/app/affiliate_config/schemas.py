@@ -1,4 +1,11 @@
+from pydantic import Field
+
 from app.schemas import CustomBaseModel
+
+
+class AgeCategoryRule(CustomBaseModel):
+    name: str
+    division_ids: list[int]
 
 
 class AffiliateConfigBase(CustomBaseModel):
@@ -13,6 +20,7 @@ class AffiliateConfigBase(CustomBaseModel):
     social_media_score: int = 0
     use_scheduling: bool = True
     use_appreciation: bool = True
+    age_category_rules: list[AgeCategoryRule] = Field(default_factory=list)
 
 
 class AffiliateConfigModel(AffiliateConfigBase):
@@ -37,3 +45,10 @@ class AffiliateConfigUpdate(CustomBaseModel):
     social_media_score: int | None = None
     use_scheduling: bool | None = None
     use_appreciation: bool | None = None
+    age_category_rules: list[AgeCategoryRule] | None = None
+
+
+class ReapplyAgeCategoriesResult(CustomBaseModel):
+    affiliate_id: int
+    year: int
+    updated_count: int

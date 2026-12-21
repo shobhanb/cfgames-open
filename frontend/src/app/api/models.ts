@@ -4,6 +4,7 @@
 
 export type { apiAffiliateAthlete } from './models/api-affiliate-athlete';
 export type { apiAffiliateConfigModel } from './models/api-affiliate-config-model';
+export type { apiAgeCategoryRule } from './models/api-age-category-rule';
 export type { apiAppreciationCountsModel } from './models/api-appreciation-counts-model';
 export type { apiAppreciationModel } from './models/api-appreciation-model';
 export type { apiAppreciationResultDetail } from './models/api-appreciation-result-detail';
@@ -61,6 +62,7 @@ export type { apiPreferredAthleteModel } from './models/api-preferred-athlete-mo
 export type { apiPreferredAthletesInitResponse } from './models/api-preferred-athletes-init-response';
 export type { apiPreferredAthleteUpdate } from './models/api-preferred-athlete-update';
 export type { apiRandomAssignmentRequest } from './models/api-random-assignment-request';
+export type { apiReapplyAgeCategoriesResult } from './models/api-reapply-age-categories-result';
 export type { apiRandomAssignmentResponse } from './models/api-random-assignment-response';
 export type { apiSideScoreModel } from './models/api-side-score-model';
 export type { apiTeamName } from './models/api-team-name';

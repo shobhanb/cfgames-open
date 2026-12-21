@@ -12,10 +12,13 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { apiAffiliateConfigModel } from '../models/api-affiliate-config-model';
+import { apiReapplyAgeCategoriesResult } from '../models/api-reapply-age-categories-result';
 import { getAffiliateConfigAffiliateConfigAffiliateIdYearGet } from '../fn/affiliate-config/get-affiliate-config-affiliate-config-affiliate-id-year-get';
 import { GetAffiliateConfigAffiliateConfigAffiliateIdYearGet$Params } from '../fn/affiliate-config/get-affiliate-config-affiliate-config-affiliate-id-year-get';
 import { initializeAffiliateConfigAffiliateConfigInitializePost } from '../fn/affiliate-config/initialize-affiliate-config-affiliate-config-initialize-post';
 import { InitializeAffiliateConfigAffiliateConfigInitializePost$Params } from '../fn/affiliate-config/initialize-affiliate-config-affiliate-config-initialize-post';
+import { reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost } from '../fn/affiliate-config/reapply-age-categories-affiliate-config-affiliate-id-year-reapply-age-categories-post';
+import { ReapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost$Params } from '../fn/affiliate-config/reapply-age-categories-affiliate-config-affiliate-id-year-reapply-age-categories-post';
 
 @Injectable({ providedIn: 'root' })
 export class apiAffiliateConfigService extends BaseService {
@@ -86,6 +89,39 @@ export class apiAffiliateConfigService extends BaseService {
   initializeAffiliateConfigAffiliateConfigInitializePost(params?: InitializeAffiliateConfigAffiliateConfigInitializePost$Params, context?: HttpContext): Observable<Array<apiAffiliateConfigModel>> {
     return this.initializeAffiliateConfigAffiliateConfigInitializePost$Response(params, context).pipe(
       map((r: StrictHttpResponse<Array<apiAffiliateConfigModel>>): Array<apiAffiliateConfigModel> => r.body)
+    );
+  }
+
+  /** Path part for operation `reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost()` */
+  static readonly ReapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPostPath = '/affiliate_config/{affiliate_id}/{year}/reapply_age_categories';
+
+  /**
+   * Reapply Affiliate Age Categories.
+   *
+   * Recompute Athlete.age_category from AffiliateConfig.age_category_rules.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost$Response(params: ReapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost$Params, context?: HttpContext): Observable<StrictHttpResponse<apiReapplyAgeCategoriesResult>> {
+    return reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost(this.http, this.rootUrl, params, context);
+  }
+
+  /**
+   * Reapply Affiliate Age Categories.
+   *
+   * Recompute Athlete.age_category from AffiliateConfig.age_category_rules.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost(params: ReapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost$Params, context?: HttpContext): Observable<apiReapplyAgeCategoriesResult> {
+    return this.reapplyAgeCategoriesAffiliateConfigAffiliateIdYearReapplyAgeCategoriesPost$Response(params, context).pipe(
+      map((r: StrictHttpResponse<apiReapplyAgeCategoriesResult>): apiReapplyAgeCategoriesResult => r.body)
     );
   }
 

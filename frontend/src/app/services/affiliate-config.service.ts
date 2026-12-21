@@ -3,6 +3,15 @@ import { apiAffiliateConfigService } from '../api/services';
 import { apiAffiliateConfigModel } from '../api/models';
 import { AppConfigService } from './app-config.service';
 
+/** Fallback category names when affiliate config has not loaded yet. */
+export const FALLBACK_AGE_CATEGORIES = [
+  'U18',
+  'Open',
+  'Masters 35-45',
+  'Masters 45-55',
+  'Masters 55+',
+] as const;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -40,6 +49,14 @@ export class AffiliateConfigService {
     () => this.affiliateConfig()?.social_media_score ?? 0,
   );
 
+  ageCategoryNames = computed(() => {
+    const rules = this.affiliateConfig()?.age_category_rules;
+    if (rules?.length) {
+      return rules.map((rule) => rule.name);
+    }
+    return [...FALLBACK_AGE_CATEGORIES];
+  });
+
   constructor() {
     this.loadConfig();
   }
@@ -56,7 +73,7 @@ export class AffiliateConfigService {
           this.affiliateConfig.set(data);
           this.loading.set(false);
         },
-        error: (error) => {
+        error: () => {
           this.loading.set(false);
         },
       });
