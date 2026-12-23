@@ -1,0 +1,89 @@
+:host {
+  display: contents;
+}
+
+.heat-card {
+  height: 100%;
+  margin: 8px;
+
+  ion-card-header {
+    padding-bottom: 8px;
+  }
+
+  ion-card-title {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .heat-checkboxes {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+}
+
+.section {
+  margin-bottom: 16px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+
+  h3 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ion-color-medium);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    ion-icon {
+      font-size: 1rem;
+    }
+  }
+}
+
+// The cells of a filled row are styled by the assignment-row component.
+.assignments-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  thead {
+    th {
+      text-align: left;
+      padding: 6px 8px;
+      font-weight: 600;
+      color: var(--ion-color-medium);
+      border-bottom: 1px solid var(--ion-color-light);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+  }
+
+  tbody {
+    tr {
+      border-bottom: 1px solid var(--ion-color-light-shade);
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .empty-message {
+      text-align: center;
+      vertical-align: middle;
+      color: var(--ion-color-medium);
+      font-style: italic;
+      padding: 16px 8px;
+    }
+  }
+}

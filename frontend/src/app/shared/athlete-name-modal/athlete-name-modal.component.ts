@@ -4,6 +4,7 @@ import {
   inject,
   input,
   OnInit,
+  Signal,
   signal,
 } from '@angular/core';
 
@@ -38,17 +39,18 @@ import {
 })
 export class AthleteNameModalComponent implements OnInit {
   modalController = inject(ModalController);
-  athleteNames = input.required<string[]>();
+  /** A signal, so that names loaded after the modal opens still appear. */
+  athleteNames = input.required<Signal<string[]>>();
 
   searchText = signal<string | null>(null);
 
-  filteredNames = computed<string[]>(() =>
-    !!this.searchText()
-      ? this.athleteNames().filter((value: string) =>
-          value.toLowerCase().includes(this.searchText()!.toLowerCase())
-        )
-      : this.athleteNames()
-  );
+  filteredNames = computed<string[]>(() => {
+    const names = this.athleteNames()();
+    const search = this.searchText();
+    return search
+      ? names.filter((name) => name.toLowerCase().includes(search))
+      : names;
+  });
 
   onSearchBarInput(event: Event) {
     const target = event.target as HTMLIonSearchbarElement;

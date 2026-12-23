@@ -19,6 +19,13 @@ export function apiErrorStatusText(
   return fallback;
 }
 
+/** "Failed to load heats: <reason>", with the reason the API gave when there is one. */
+export function apiFailureMessage(message: string, error: unknown): string {
+  const body = error instanceof HttpErrorResponse ? error.error : null;
+  const detail = typeof body?.detail === 'string' ? body.detail : '';
+  return `${message}: ${detail || 'Unknown error'}`;
+}
+
 export function apiErrorDetail(error: unknown): string | null {
   if (error instanceof HttpErrorResponse) {
     const body = error.error;

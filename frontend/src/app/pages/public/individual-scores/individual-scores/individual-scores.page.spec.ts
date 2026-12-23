@@ -8,6 +8,8 @@ describe('IndividualScoresPage', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(IndividualScoresPage);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('year', 2026);
+    fixture.componentRef.setInput('ordinal', 1);
     fixture.detectChanges();
   });
 

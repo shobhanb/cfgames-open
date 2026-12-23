@@ -1,5 +1,10 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  OnInit,
+} from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -21,13 +26,20 @@ import {
 } from '@ionic/angular';
 import { apiHeatsSetupModel } from 'src/app/api/models';
 
+/** What the modal returns with the role "confirm". Times are "HH:mm". */
+export interface HeatConfigFormValue {
+  startTime: string;
+  endTime: string;
+  interval: number;
+  maxAthletes: number;
+}
+
 @Component({
   selector: 'app-edit-heat-config-modal',
   templateUrl: './edit-heat-config-modal.component.html',
   styleUrls: ['./edit-heat-config-modal.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     IonHeader,
     IonToolbar,
@@ -45,21 +57,20 @@ export class EditHeatConfigModalComponent implements OnInit {
   private fb = inject(FormBuilder);
   private modalController = inject(ModalController);
 
-  config!: apiHeatsSetupModel;
+  readonly config = input.required<apiHeatsSetupModel>();
   configForm!: FormGroup;
 
   ngOnInit() {
-    if (!this.config) return;
-
+    const config = this.config();
     this.configForm = this.fb.group({
-      startTime: [this.config.start_time.substring(0, 5), Validators.required],
-      endTime: [this.config.end_time.substring(0, 5), Validators.required],
+      startTime: [config.start_time.substring(0, 5), Validators.required],
+      endTime: [config.end_time.substring(0, 5), Validators.required],
       interval: [
-        this.config.interval,
+        config.interval,
         [Validators.required, Validators.min(5), Validators.max(120)],
       ],
       maxAthletes: [
-        this.config.max_athletes || 10,
+        config.max_athletes || 10,
         [Validators.required, Validators.min(1), Validators.max(50)],
       ],
     });

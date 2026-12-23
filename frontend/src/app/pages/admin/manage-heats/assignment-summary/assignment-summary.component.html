@@ -1,0 +1,82 @@
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>Assignment Summary</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <ion-grid>
+      <ion-row>
+        <ion-col>
+          <div
+            class="stat-box"
+            role="button"
+            tabindex="0"
+            (click)="showUnassignedAthletes.emit()"
+            (keydown.enter)="showUnassignedAthletes.emit()"
+          >
+            <div class="stat-value">{{ totals().unassignedAthletes }}</div>
+            <div class="stat-label">Unassigned Athletes (click)</div>
+          </div>
+        </ion-col>
+        <ion-col>
+          <div
+            class="stat-box"
+            role="button"
+            tabindex="0"
+            (click)="showJudges.emit()"
+            (keydown.enter)="showJudges.emit()"
+          >
+            <div class="stat-value">{{ totals().judges }}</div>
+            <div class="stat-label">Judges Assigned (click)</div>
+          </div>
+        </ion-col>
+      </ion-row>
+      <ion-row>
+        <ion-col>
+          <div class="stat-box">
+            <div
+              class="stat-value"
+              [class.warning]="totals().missingAthletes > 0"
+            >
+              {{ totals().missingAthletes }}
+            </div>
+            <div class="stat-label">Missing Athlete Assignments</div>
+          </div>
+        </ion-col>
+        <ion-col>
+          <div class="stat-box">
+            <div class="stat-value" [class.warning]="totals().missingJudges > 0">
+              {{ totals().missingJudges }}
+            </div>
+            <div class="stat-label">Missing Judge Assignments</div>
+          </div>
+        </ion-col>
+        <ion-col>
+          <div class="stat-box">
+            <div class="stat-value">{{ totals().athletes }}</div>
+            <div class="stat-label">Athletes Assigned</div>
+          </div>
+        </ion-col>
+      </ion-row>
+      <ion-row>
+        <ion-col>
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="medium"
+            (click)="showAthletePreferences.emit()"
+            >Show Athlete Prefs</ion-button
+          >
+        </ion-col>
+        <ion-col>
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="medium"
+            (click)="showJudgeAvailability.emit()"
+            >Show Judge Availability</ion-button
+          >
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </ion-card-content>
+</ion-card>

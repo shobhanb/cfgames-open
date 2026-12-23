@@ -1,0 +1,43 @@
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>
+      Heats for {{ event().event }}
+      <ion-badge color="primary">{{ heatCount() }}</ion-badge>
+    </ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <p>
+      Create and manage heats for {{ event().event }}. @if (hasSetup()) { Heats
+      will be generated based on your affiliate's heat configuration. } @else {
+      No heat setup found. Configure heat setup first. }
+    </p>
+    @if (event().start_date) {
+    <p>Event starts: {{ event().start_date | date: 'fullDate' }}</p>
+    }
+    <div style="display: flex; gap: 8px; margin-top: 16px">
+      <ion-button
+        expand="block"
+        (click)="generate.emit()"
+        [disabled]="!hasSetup()"
+      >
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        Generate Heats
+      </ion-button>
+      <ion-button expand="block" fill="outline" (click)="add.emit()">
+        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+        Add Heat
+      </ion-button>
+      @if (heatCount() > 0) {
+      <ion-button
+        expand="block"
+        color="danger"
+        fill="outline"
+        (click)="deleteAll.emit()"
+      >
+        <ion-icon slot="start" name="trash-outline"></ion-icon>
+        Delete All
+      </ion-button>
+      }
+    </div>
+  </ion-card-content>
+</ion-card>

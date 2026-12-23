@@ -27,6 +27,7 @@ import {
 import { authInterceptor } from './providers/auth.interceptor';
 import { errorInterceptor } from './providers/error.interceptor';
 import { AppConfigService } from './services/app-config.service';
+import { ionicConfig } from './config/ionic.config';
 import { provideServiceWorker } from '@angular/service-worker';
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { getAuth, provideAuth } from '@angular/fire/auth';
@@ -46,10 +47,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
-    provideIonicAngular({
-      mode: 'ios',
-      swipeBackEnabled: false,
-    }),
+    provideIonicAngular(ionicConfig),
     provideRouter(
       routes,
       withPreloading(PreloadAllModules),

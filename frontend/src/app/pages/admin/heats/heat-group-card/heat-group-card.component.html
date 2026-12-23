@@ -1,0 +1,34 @@
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>{{ session().shortName }}</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <ion-list [inset]="true">
+      @for (heat of session().heats; track heat.start_time) {
+      <ion-item>
+        <ion-label>
+          <h3>{{ heat.start_time | date: 'EEE d MMM, h:mm a' }}</h3>
+          <p>Max Athletes: {{ heat.max_athletes || 10 }}</p>
+        </ion-label>
+        <ion-button
+          size="small"
+          fill="clear"
+          (click)="edit.emit(heat)"
+          slot="end"
+        >
+          <ion-icon name="create-outline"></ion-icon>
+        </ion-button>
+        <ion-button
+          size="small"
+          fill="clear"
+          color="danger"
+          (click)="delete.emit(heat)"
+          slot="end"
+        >
+          <ion-icon name="trash-outline"></ion-icon>
+        </ion-button>
+      </ion-item>
+      }
+    </ion-list>
+  </ion-card-content>
+</ion-card>

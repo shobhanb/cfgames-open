@@ -441,8 +441,11 @@ async def apply_attendance_scores(
         .join_from(
             Score,
             Attendance,
-            (Score.crossfit_id == Attendance.crossfit_id) & (Score.ordinal == Attendance.ordinal),
+            (Score.crossfit_id == Attendance.crossfit_id)
+            & (Score.year == Attendance.year)
+            & (Score.ordinal == Attendance.ordinal),
         )
+        .join_from(Score, Athlete, (Score.crossfit_id == Athlete.crossfit_id) & (Score.year == Athlete.year))
         .where((Athlete.year == year) & (Athlete.affiliate_id == affiliate_id))
     )
     update_stmt = (
@@ -535,9 +538,11 @@ async def apply_individual_side_scores(
         .join_from(
             Score,
             IndividualSideScores,
-            (Score.crossfit_id == IndividualSideScores.crossfit_id) & (Score.ordinal == IndividualSideScores.ordinal),
+            (Score.crossfit_id == IndividualSideScores.crossfit_id)
+            & (Score.year == IndividualSideScores.year)
+            & (Score.ordinal == IndividualSideScores.ordinal),
         )
-        .join_from(IndividualSideScores, Athlete, IndividualSideScores.crossfit_id == Athlete.crossfit_id)
+        .join_from(Score, Athlete, (Score.crossfit_id == Athlete.crossfit_id) & (Score.year == Athlete.year))
         .where(
             (Athlete.year == year)
             & (Athlete.affiliate_id == affiliate_id)
@@ -557,9 +562,11 @@ async def apply_individual_side_scores(
         .join_from(
             Score,
             IndividualSideScores,
-            (Score.crossfit_id == IndividualSideScores.crossfit_id) & (Score.ordinal == IndividualSideScores.ordinal),
+            (Score.crossfit_id == IndividualSideScores.crossfit_id)
+            & (Score.year == IndividualSideScores.year)
+            & (Score.ordinal == IndividualSideScores.ordinal),
         )
-        .join_from(IndividualSideScores, Athlete, IndividualSideScores.crossfit_id == Athlete.crossfit_id)
+        .join_from(Score, Athlete, (Score.crossfit_id == Athlete.crossfit_id) & (Score.year == Athlete.year))
         .where(
             (Athlete.year == year)
             & (Athlete.affiliate_id == affiliate_id)
@@ -610,7 +617,12 @@ async def apply_side_scores(
             (
                 select(Score)
                 .join_from(Score, Athlete, (Score.crossfit_id == Athlete.crossfit_id) & (Score.year == Athlete.year))
-                .where((Score.ordinal == side_score.ordinal) & (Athlete.team_name == side_score.team_name))
+                .where(
+                    (Athlete.year == year)
+                    & (Athlete.affiliate_id == affiliate_id)
+                    & (Score.ordinal == side_score.ordinal)
+                    & (Athlete.team_name == side_score.team_name),
+                )
             )
             .order_by(Athlete.team_role.desc())
             .limit(1)

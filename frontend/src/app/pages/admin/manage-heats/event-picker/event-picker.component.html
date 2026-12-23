@@ -1,0 +1,23 @@
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>Select Event</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <ion-item>
+      <ion-select
+        label="Event"
+        labelPlacement="stacked"
+        placeholder="Select event"
+        interface="popover"
+        [ngModel]="selectedOrdinal()"
+        (ngModelChange)="eventSelected.emit($event)"
+      >
+        @for (event of events(); track event.ordinal) {
+        <ion-select-option [value]="event.ordinal">
+          {{ event.event }}
+        </ion-select-option>
+        }
+      </ion-select>
+    </ion-item>
+  </ion-card-content>
+</ion-card>

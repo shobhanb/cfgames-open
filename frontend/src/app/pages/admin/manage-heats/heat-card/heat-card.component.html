@@ -1,0 +1,92 @@
+<ion-card class="heat-card">
+  <ion-card-header>
+    <ion-card-title>
+      {{ view().heat.start_time | date: 'EEE d MMM, h:mm a' }}
+    </ion-card-title>
+    <div class="heat-checkboxes">
+      <ion-button
+        size="small"
+        fill="clear"
+        (click)="changeTime.emit()"
+        [disabled]="view().locked"
+        title="Edit heat time"
+      >
+        <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+      </ion-button>
+      <ion-button
+        size="small"
+        [fill]="view().locked ? 'solid' : 'clear'"
+        [color]="view().locked ? 'danger' : ''"
+        (click)="toggleLocked.emit()"
+        [disabled]="view().assignments.length === 0"
+        title="Lock this heat"
+      >
+        <ion-icon
+          slot="icon-only"
+          [name]="view().locked ? 'lock-closed-outline' : 'lock-open-outline'"
+        ></ion-icon>
+      </ion-button>
+      <ion-button
+        size="small"
+        [fill]="view().published ? 'solid' : 'clear'"
+        [color]="view().published ? 'danger' : ''"
+        (click)="togglePublished.emit()"
+        [disabled]="view().assignments.length === 0"
+        title="Publish this heat"
+      >
+        <ion-icon
+          slot="icon-only"
+          [name]="view().published ? 'cloud-done-outline' : 'cloud-offline-outline'"
+        ></ion-icon>
+      </ion-button>
+    </div>
+  </ion-card-header>
+  <ion-card-content>
+    <div class="section">
+      <div class="section-header">
+        <h3>
+          <ion-icon name="person"></ion-icon>
+          Athletes ({{ view().assignments.length }}/{{ view().heat.max_athletes
+          }})
+        </h3>
+        <ion-button
+          size="small"
+          fill="clear"
+          (click)="addAthlete.emit()"
+          [disabled]="view().locked"
+          title="Add athlete"
+        >
+          <ion-icon slot="icon-only" name="add"></ion-icon>
+        </ion-button>
+      </div>
+
+      <table class="assignments-table">
+        <thead>
+          <tr>
+            <th>Athlete</th>
+            <th>Judge</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of view().assignments; track row.assignment.id) {
+          <tr
+            app-assignment-row
+            [row]="row"
+            [locked]="view().locked"
+            [highlightedName]="highlightedName()"
+            (changeAthlete)="changeAthlete.emit(row.assignment)"
+            (changeJudge)="changeJudge.emit(row.assignment)"
+            (remove)="removeAssignment.emit(row.assignment)"
+            (highlight)="highlight.emit($event)"
+          ></tr>
+          } @empty {
+          <tr>
+            <td colspan="3" class="empty-message">No athletes assigned</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </ion-card-content>
+</ion-card>

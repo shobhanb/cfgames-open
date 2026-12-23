@@ -13,428 +13,70 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <!-- Event Selection -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Select Event</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-item>
-        <ion-select
-          label="Event"
-          labelPlacement="stacked"
-          placeholder="Select event"
-          interface="popover"
-          [ngModel]="selectedOrdinal()"
-          (ngModelChange)="selectedOrdinal.set($event); onEventSelect()"
-        >
-          @for (event of currentYearWeekendAllEvents(); track event.ordinal) {
-          <ion-select-option [value]="event.ordinal">
-            {{ event.event }}
-          </ion-select-option>
-          }
-        </ion-select>
-      </ion-item>
-    </ion-card-content>
-  </ion-card>
+  <app-event-picker
+    [events]="store.events()"
+    [selectedOrdinal]="store.selectedOrdinal()"
+    (eventSelected)="store.selectEvent($event)"
+  />
 
-  @if (selectedOrdinal() && dataLoaded() && heats().length > 0) {
-  <!-- Search Bar & Actions -->
-  <ion-card class="filters-actions-card">
-    <ion-card-header>
-      <ion-card-title>Filters & Actions</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-grid>
-        <ion-row>
-          <ion-col>
-            <ion-searchbar
-              [ngModel]="searchTerm()"
-              (ionInput)="onSearchChange($event)"
-              placeholder="Search by athlete or judge name"
-              debounce="300"
-              animated="true"
-              style="padding: 0 0 12px 0"
-            ></ion-searchbar>
-          </ion-col>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <ion-button
-              expand="block"
-              color="primary"
-              fill="outline"
-              [disabled]="loading()"
-              (click)="assignAthletes()"
-            >
-              <ion-icon slot="start" name="person"></ion-icon>
-              Assign Athletes
-            </ion-button>
-          </ion-col>
-          <ion-col>
-            <ion-button
-              expand="block"
-              color="primary"
-              fill="outline"
-              [disabled]="loading()"
-              (click)="assignJudges()"
-            >
-              <ion-icon slot="start" name="school"></ion-icon>
-              Assign Judges
-            </ion-button>
-          </ion-col>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <ion-button
-              expand="block"
-              color="danger"
-              fill="outline"
-              [disabled]="loading()"
-              (click)="deleteAllUnlockedAssignments()"
-            >
-              <ion-icon slot="start" name="trash"></ion-icon>
-              Delete All Unlocked Assignments
-            </ion-button>
-          </ion-col>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <ion-button
-              expand="block"
-              size="small"
-              color="medium"
-              fill="outline"
-              [disabled]="loading() || !hasAnyAssignments()"
-              (click)="toggleAllLocked()"
-            >
-              <ion-icon slot="start" name="lock-closed-outline"></ion-icon>
-              {{ allHeatsLocked() ? 'Unlock All' : 'Lock All' }}
-            </ion-button>
-          </ion-col>
-          <ion-col>
-            <ion-button
-              expand="block"
-              size="small"
-              color="medium"
-              fill="outline"
-              [disabled]="loading() || !hasAnyAssignments()"
-              (click)="toggleAllPublished()"
-            >
-              <ion-icon slot="start" name="cloud-done-outline"></ion-icon>
-              {{ allHeatsPublished() ? 'Unpublish All' : 'Publish All' }}
-            </ion-button>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    </ion-card-content>
-  </ion-card>
-  <!-- Assignment Summary -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Assignment Summary</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-grid>
-        <ion-row>
-          <ion-col>
-            <div class="stat-box" (click)="showUnassignedAthletes()">
-              <div class="stat-value">{{ unassignedAthletes().length }}</div>
-              <div class="stat-label">Unassigned Athletes (click)</div>
-            </div>
-          </ion-col>
-          <ion-col>
-            <div class="stat-box" (click)="showOverallJudgeSummary()">
-              <div class="stat-value">{{ totalJudgesAssigned() }}</div>
-              <div class="stat-label">Judges Assigned (click)</div>
-            </div>
-          </ion-col>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <div class="stat-box">
-              <div
-                class="stat-value"
-                [class.warning]="assignmentsWithoutAthletes() > 0"
-              >
-                {{ assignmentsWithoutAthletes() }}
-              </div>
-              <div class="stat-label">Missing Athlete Assignments</div>
-            </div>
-          </ion-col>
-          <ion-col>
-            <div class="stat-box">
-              <div
-                class="stat-value"
-                [class.warning]="assignmentsWithoutJudges() > 0"
-              >
-                {{ assignmentsWithoutJudges() }}
-              </div>
-              <div class="stat-label">Missing Judge Assignments</div>
-            </div>
-          </ion-col>
-          <ion-col>
-            <div class="stat-box">
-              <div class="stat-value">{{ totalAthletesAssigned() }}</div>
-              <div class="stat-label">Athletes Assigned</div>
-            </div>
-          </ion-col>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <ion-button
-              expand="block"
-              fill="outline"
-              color="medium"
-              (click)="showAllAthletePrefs()"
-              >Show Athlete Prefs</ion-button
-            >
-          </ion-col>
-          <ion-col>
-            <ion-button
-              expand="block"
-              fill="outline"
-              color="medium"
-              (click)="showAllJudgeAvailability()"
-              >Show Judge Availability</ion-button
-            >
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    </ion-card-content>
-  </ion-card>
-  } @if (loading()) {
-  <!-- Loading State -->
+  @if (store.selectedOrdinal() && store.dataLoaded() && store.heats().length >
+  0) {
+  <app-event-actions
+    [searchTerm]="store.searchTerm()"
+    [loading]="store.loading()"
+    [hasAssignments]="store.heatsWithAssignments().length > 0"
+    [allLocked]="store.allLocked()"
+    [allPublished]="store.allPublished()"
+    (searchTermChange)="store.searchTerm.set($event)"
+    (assignAthletes)="actions.assignAthletes()"
+    (assignJudges)="actions.assignJudges()"
+    (deleteUnlocked)="actions.deleteUnlocked()"
+    (toggleAllLocked)="actions.toggleAll('locked')"
+    (toggleAllPublished)="actions.toggleAll('published')"
+  />
+  <app-assignment-summary
+    [totals]="store.totals()"
+    (showUnassignedAthletes)="reports.showUnassignedAthletes()"
+    (showJudges)="reports.showJudgesOfEvent()"
+    (showAthletePreferences)="reports.showAthletePreferences()"
+    (showJudgeAvailability)="reports.showJudgeAvailability()"
+  />
+  } @if (store.loading()) {
   <div class="loading-container">
     <ion-spinner></ion-spinner>
     <p>Loading heats...</p>
   </div>
-  } @else if (dataLoaded() && heats().length === 0 && selectedOrdinal()) {
-  <!-- No Heats -->
+  } @else if (store.dataLoaded() && store.heats().length === 0 &&
+  store.selectedOrdinal()) {
   <ion-card>
     <ion-card-content>
       <p class="ion-text-center">No heats found for this event.</p>
     </ion-card-content>
   </ion-card>
-  } @else if (dataLoaded() && heats().length > 0) {
-  <!-- Heats Grid -->
-  @for (group of groupedHeats(); track group.shortName) {
-  <div class="heat-group">
-    <div class="group-header">
-      <h2 class="group-title">{{ group.shortName }}</h2>
-      <div class="group-actions">
-        <ion-button
-          size="small"
-          [fill]="(getAssignmentsForHeat(group.heats[0])[0]?.is_locked ?? false) ? 'solid' : 'outline'"
-          [color]="(getAssignmentsForHeat(group.heats[0])[0]?.is_locked ?? false) ? 'danger' : ''"
-          (click)="toggleLockedForGroup(group.shortName)"
-          [disabled]="getAssignmentsForHeat(group.heats[0]).length === 0"
-          title="Lock all heats in group"
-        >
-          <ion-icon
-            slot="icon-only"
-            [name]="(getAssignmentsForHeat(group.heats[0])[0]?.is_locked ?? false) ? 'lock-closed-outline' : 'lock-open-outline'"
-          ></ion-icon>
-        </ion-button>
-        <ion-button
-          size="small"
-          [fill]="(getAssignmentsForHeat(group.heats[0])[0]?.is_published ?? false) ? 'solid' : 'outline'"
-          [color]="(getAssignmentsForHeat(group.heats[0])[0]?.is_published ?? false) ? 'danger' : ''"
-          (click)="togglePublishedForGroup(group.shortName)"
-          [disabled]="getAssignmentsForHeat(group.heats[0]).length === 0"
-          title="Publish all heats in group"
-        >
-          <ion-icon
-            slot="icon-only"
-            [name]="(getAssignmentsForHeat(group.heats[0])[0]?.is_published ?? false) ? 'cloud-done-outline' : 'cloud-offline-outline'"
-          ></ion-icon>
-        </ion-button>
-        <ion-button
-          size="small"
-          fill="outline"
-          (click)="showJudgeSummary(group.shortName)"
-          title="Show judge assignments for group"
-        >
-          <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
-          Judges
-        </ion-button>
-      </div>
-    </div>
-    <ion-grid class="heats-grid">
-      <ion-row>
-        @for (heat of group.heats; track heat.id) {
-        <ion-col size="12" sizeMd="6" sizeLg="4" sizeXl="3">
-          <ion-card class="heat-card">
-            <ion-card-header>
-              <ion-card-title>
-                {{ heat.start_time | date: 'EEE d MMM, h:mm a' }}
-              </ion-card-title>
-              <div class="heat-checkboxes">
-                <ion-button
-                  size="small"
-                  fill="clear"
-                  (click)="editHeat(heat)"
-                  [disabled]="getAssignmentsForHeat(heat)[0]?.is_locked ?? false"
-                  title="Edit heat time"
-                >
-                  <ion-icon slot="icon-only" name="create-outline"></ion-icon>
-                </ion-button>
-                <ion-button
-                  size="small"
-                  [fill]="(getAssignmentsForHeat(heat)[0]?.is_locked ?? false) ? 'solid' : 'clear'"
-                  [color]="(getAssignmentsForHeat(heat)[0]?.is_locked ?? false) ? 'danger' : ''"
-                  (click)="toggleLocked(heat)"
-                  [disabled]="getAssignmentsForHeat(heat).length === 0"
-                  title="Lock this heat"
-                >
-                  <ion-icon
-                    slot="icon-only"
-                    [name]="(getAssignmentsForHeat(heat)[0]?.is_locked ?? false) ? 'lock-closed-outline' : 'lock-open-outline'"
-                  ></ion-icon>
-                </ion-button>
-                <ion-button
-                  size="small"
-                  [fill]="(getAssignmentsForHeat(heat)[0]?.is_published ?? false) ? 'solid' : 'clear'"
-                  [color]="(getAssignmentsForHeat(heat)[0]?.is_published ?? false) ? 'danger' : ''"
-                  (click)="togglePublished(heat)"
-                  [disabled]="getAssignmentsForHeat(heat).length === 0"
-                  title="Publish this heat"
-                >
-                  <ion-icon
-                    slot="icon-only"
-                    [name]="(getAssignmentsForHeat(heat)[0]?.is_published ?? false) ? 'cloud-done-outline' : 'cloud-offline-outline'"
-                  ></ion-icon>
-                </ion-button>
-              </div>
-            </ion-card-header>
-            <ion-card-content>
-              <!-- Athletes Section -->
-              <div class="section">
-                <div class="section-header">
-                  <h3>
-                    <ion-icon name="person"></ion-icon>
-                    Athletes ({{ getAssignmentsForHeat(heat).length }}/{{
-                    heat.max_athletes }})
-                  </h3>
-                  <ion-button
-                    size="small"
-                    fill="clear"
-                    (click)="addAthlete(heat)"
-                    [disabled]="!isHeatEditable(heat)"
-                    title="Add athlete"
-                  >
-                    <ion-icon slot="icon-only" name="add"></ion-icon>
-                  </ion-button>
-                </div>
-
-                <table class="assignments-table">
-                  <thead>
-                    <tr>
-                      <th>Athlete</th>
-                      <th>Judge</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (assignment of getAssignmentsForHeat(heat); track
-                    assignment.id) {
-                    <tr>
-                      <td
-                        (click)="updateAthlete(assignment, heat)"
-                        (contextmenu)="setHoveredJudge(assignment.athlete_name); $event.preventDefault()"
-                        class="clickable"
-                        [id]="'athlete-' + assignment.id"
-                        [class.missing-athlete]="!assignment.athlete_name"
-                        [class.conflict-cell]="
-                          (assignment.athlete_crossfit_id &&
-                          getConflictingCrossfitIds(heat).has(
-                            assignment.athlete_crossfit_id
-                          )) ||
-                          (assignment.athlete_crossfit_id &&
-                          duplicateAthleteIds().has(assignment.athlete_crossfit_id))
-                        "
-                        [class.highlighted-judge]="
-                          hoveredJudgeName() &&
-                          assignment.athlete_name &&
-                          assignment.athlete_name === hoveredJudgeName()
-                        "
-                        [class.disabled]="!isHeatEditable(heat)"
-                        title="Click to change athlete"
-                      >
-                        {{ assignment.athlete_name ? (assignment.preference_nbr
-                        ? assignment.athlete_name + ' (' +
-                        assignment.preference_nbr + ')' :
-                        assignment.athlete_name) : 'Assign Athlete' }}
-                        <ion-popover
-                          [trigger]="'athlete-' + assignment.id"
-                          triggerAction="context-menu"
-                          size="auto"
-                        >
-                          <ng-template>
-                            <ion-content class="prefs-popover">
-                              <ion-list>
-                                <ion-item lines="none">
-                                  <ion-label class="ion-text-wrap">
-                                    {{
-                                    getAthletePreferences(assignment.athlete_crossfit_id)
-                                    }}
-                                  </ion-label>
-                                </ion-item>
-                              </ion-list>
-                            </ion-content>
-                          </ng-template>
-                        </ion-popover>
-                      </td>
-                      <td
-                        (contextmenu)="setHoveredJudge(assignment.judge_name); $event.preventDefault()"
-                        (click)="updateJudge(assignment, heat)"
-                        class="clickable"
-                        [class.missing-judge]="!assignment.judge_name"
-                        [class.highlighted-judge]="
-                          hoveredJudgeName() &&
-                          assignment.judge_name &&
-                          assignment.judge_name === hoveredJudgeName()
-                        "
-                        [class.conflict-cell]="
-                          assignment.judge_crossfit_id &&
-                          getConflictingCrossfitIds(heat).has(
-                            assignment.judge_crossfit_id
-                          )
-                        "
-                        [class.disabled]="!isHeatEditable(heat)"
-                        title="Click to change judge"
-                      >
-                        {{ assignment.judge_name || 'Assign Judge' }}
-                      </td>
-                      <td class="action-cell">
-                        <ion-button
-                          size="small"
-                          fill="clear"
-                          color="danger"
-                          (click)="removeAssignment(assignment)"
-                          [disabled]="!isHeatEditable(heat)"
-                          title="Remove assignment"
-                        >
-                          <ion-icon slot="icon-only" name="close"></ion-icon>
-                        </ion-button>
-                      </td>
-                    </tr>
-                    } @empty {
-                    <tr>
-                      <td colspan="3" class="empty-message">
-                        No athletes assigned
-                      </td>
-                    </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-        }
-      </ion-row>
-    </ion-grid>
-  </div>
+  } @else if (store.dataLoaded() && store.heats().length > 0) { @for (group of
+  store.heatGroups(); track group.shortName) {
+  <app-heat-group
+    [group]="group"
+    (toggleLocked)="actions.toggleGroup('locked', group.shortName)"
+    (togglePublished)="actions.toggleGroup('published', group.shortName)"
+    (showJudges)="reports.showJudgesOfGroup(group.shortName)"
+  >
+    @for (view of group.heats; track view.heat.id) {
+    <ion-col size="12" sizeMd="6" sizeLg="4" sizeXl="3">
+      <app-heat-card
+        [view]="view"
+        [highlightedName]="store.highlightedName()"
+        (changeTime)="editor.changeHeatTime(view.heat)"
+        (toggleLocked)="actions.toggleHeat('locked', view.heat)"
+        (togglePublished)="actions.toggleHeat('published', view.heat)"
+        (addAthlete)="editor.addAthlete(view.heat)"
+        (changeAthlete)="editor.changeAthlete($event, view.heat)"
+        (changeJudge)="editor.changeJudge($event, view.heat)"
+        (removeAssignment)="editor.removeAssignment($event)"
+        (highlight)="store.highlightedName.set($event)"
+      />
+    </ion-col>
+    }
+  </app-heat-group>
   } }
 </ion-content>

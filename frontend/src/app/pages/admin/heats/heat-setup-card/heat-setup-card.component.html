@@ -1,0 +1,28 @@
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>Heat Configuration</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <p>The following heat parameters will be used:</p>
+    <ion-list [inset]="true">
+      @for (setup of setups(); track setup.id) {
+      <ion-item>
+        <ion-label>
+          <h3>{{ setup.short_name }}</h3>
+          <p>
+            {{ setup.start_time.substring(0, 5) }} - {{
+            setup.end_time.substring(0, 5) }}
+          </p>
+          <p>
+            Interval: {{ setup.interval }} minutes | Max Athletes: {{
+            setup.max_athletes || 10 }}
+          </p>
+        </ion-label>
+        <ion-button fill="clear" (click)="edit.emit(setup)" slot="end">
+          <ion-icon name="create-outline"></ion-icon>
+        </ion-button>
+      </ion-item>
+      }
+    </ion-list>
+  </ion-card-content>
+</ion-card>

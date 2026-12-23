@@ -1,0 +1,89 @@
+<ion-card class="filters-actions-card">
+  <ion-card-header>
+    <ion-card-title>Filters & Actions</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <ion-grid>
+      <ion-row>
+        <ion-col>
+          <ion-searchbar
+            [ngModel]="searchTerm()"
+            (ionInput)="onSearch($event)"
+            placeholder="Search by athlete or judge name"
+            debounce="300"
+            animated="true"
+            style="padding: 0 0 12px 0"
+          ></ion-searchbar>
+        </ion-col>
+      </ion-row>
+      <ion-row>
+        <ion-col>
+          <ion-button
+            expand="block"
+            color="primary"
+            fill="outline"
+            [disabled]="loading()"
+            (click)="assignAthletes.emit()"
+          >
+            <ion-icon slot="start" name="person"></ion-icon>
+            Assign Athletes
+          </ion-button>
+        </ion-col>
+        <ion-col>
+          <ion-button
+            expand="block"
+            color="primary"
+            fill="outline"
+            [disabled]="loading()"
+            (click)="assignJudges.emit()"
+          >
+            <ion-icon slot="start" name="school"></ion-icon>
+            Assign Judges
+          </ion-button>
+        </ion-col>
+      </ion-row>
+      <ion-row>
+        <ion-col>
+          <ion-button
+            expand="block"
+            color="danger"
+            fill="outline"
+            [disabled]="loading()"
+            (click)="deleteUnlocked.emit()"
+          >
+            <ion-icon slot="start" name="trash"></ion-icon>
+            Delete All Unlocked Assignments
+          </ion-button>
+        </ion-col>
+      </ion-row>
+      <ion-row>
+        <ion-col>
+          <ion-button
+            expand="block"
+            size="small"
+            color="medium"
+            fill="outline"
+            [disabled]="loading() || !hasAssignments()"
+            (click)="toggleAllLocked.emit()"
+          >
+            <ion-icon slot="start" name="lock-closed-outline"></ion-icon>
+            {{ allLocked() ? 'Unlock All' : 'Lock All' }}
+          </ion-button>
+        </ion-col>
+        <ion-col>
+          <ion-button
+            expand="block"
+            size="small"
+            color="medium"
+            fill="outline"
+            [disabled]="loading() || !hasAssignments()"
+            (click)="toggleAllPublished.emit()"
+          >
+            <ion-icon slot="start" name="cloud-done-outline"></ion-icon>
+            {{ allPublished() ? 'Unpublish All' : 'Publish All' }}
+          </ion-button>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </ion-card-content>
+</ion-card>

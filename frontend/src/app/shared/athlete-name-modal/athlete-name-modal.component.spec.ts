@@ -1,5 +1,5 @@
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { IonicModule } from '@ionic/angular';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AthleteNameModalComponent } from './athlete-name-modal.component';
 
@@ -7,16 +7,12 @@ describe('AthleteNameModalComponent', () => {
   let component: AthleteNameModalComponent;
   let fixture: ComponentFixture<AthleteNameModalComponent>;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [ AthleteNameModalComponent ],
-      imports: [IonicModule.forRoot()]
-    }).compileComponents();
-
+  beforeEach(() => {
     fixture = TestBed.createComponent(AthleteNameModalComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('athleteNames', signal(['Asha Rao']));
     fixture.detectChanges();
-  }));
+  });
 
   it('should create', () => {
     expect(component).toBeTruthy();

@@ -45,7 +45,7 @@ async def get_my_judge_availability(
     if not judge:
         msg = f"Judge with CrossFit ID {user.crossfit_id} not found."
         raise not_found_exception(detail=msg)
-    return await get_availabilities_by_judge_id(db_session=db_session, judge_id=judge.id)
+    return await get_judge_availabilities_by_judge(db_session=db_session, judge_id=judge.id)
 
 
 @judge_availability_router.patch(
@@ -84,6 +84,7 @@ async def update_my_judge_availability(
 )
 async def get_judge_availabilities_list(
     db_session: db_dependency,
+    _: verified_user_dependency,
 ) -> list[dict[str, Any]]:
     """Get all judge availabilities."""
     return await get_all_judge_availabilities(db_session=db_session)
@@ -96,6 +97,7 @@ async def get_judge_availabilities_list(
 )
 async def get_judge_availability_by_id(
     db_session: db_dependency,
+    _: verified_user_dependency,
     availability_id: UUID,
 ) -> dict[str, Any]:
     """Get a judge availability by ID."""
@@ -112,6 +114,7 @@ async def get_judge_availability_by_id(
 )
 async def get_availabilities_by_judge_id(
     db_session: db_dependency,
+    _: verified_user_dependency,
     judge_id: UUID,
 ) -> list[dict[str, Any]]:
     """Get all availabilities for a specific judge."""

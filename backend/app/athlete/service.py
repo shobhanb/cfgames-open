@@ -5,7 +5,7 @@ from itertools import product
 from random import choice
 from typing import Any
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.affiliate_config.service import get_age_category_names_for_affiliate
@@ -151,6 +151,19 @@ async def assign_db_athlete_to_team(
     return await get_db_athlete_detail(db_session=db_session, crossfit_id=crossfit_id, year=year)
 
 
+async def _smallest_team(db_session: AsyncSession, affiliate_id: int, year: int, team_names: list[str]) -> str:
+    """Return the team with the fewest athletes this year, taking the first by name on a tie."""
+    stmt = (
+        select(Athlete.team_name, func.count())
+        .where(
+            (Athlete.affiliate_id == affiliate_id) & (Athlete.year == year) & Athlete.team_name.in_(team_names),
+        )
+        .group_by(Athlete.team_name)
+    )
+    sizes: dict[str, int] = {team_name: count for team_name, count in (await db_session.execute(stmt)).all()}
+    return min(team_names, key=lambda team_name: (sizes.get(team_name, 0), team_name))
+
+
 async def random_assign_db_athletes(
     db_session: AsyncSession,
     affiliate_id: int,
@@ -187,22 +200,11 @@ async def random_assign_db_athletes(
             athlete_result = await db_session.execute(athlete_stmt)
             athletes = athlete_result.scalars().all()
 
-            async def get_next_team(db_session: AsyncSession) -> str:
-                # Pick team that should get a person next
-                select_team_stmt = (
-                    select(Athlete.team_name, func.count().label("count"))
-                    .where(Athlete.team_name.in_(assign_to_team_names))
-                    .group_by(Athlete.team_name)
-                    .order_by(text("count ASC"), Athlete.team_name)
-                ).limit(1)
-                result = await db_session.execute(select_team_stmt)
-                return result.scalar_one()
-
             if len(judges) > 0:
                 # Randomly choose one judge
                 athlete = choice(judges)  # noqa: S311
 
-                team = await get_next_team(db_session=db_session)
+                team = await _smallest_team(db_session, affiliate_id, year, assign_to_team_names)
                 log.info("Category %s-%s: Team %s: Assigning judge %s", gender, age_cat, team, athlete.name)
                 athlete.team_name = team
                 assignments.append(AutoTeamAssignmentOutput(name=athlete.name, team_name=team))
@@ -213,7 +215,7 @@ async def random_assign_db_athletes(
                 # Randomly choose one athlete
                 athlete = choice(athletes)  # noqa: S311
 
-                team = await get_next_team(db_session=db_session)
+                team = await _smallest_team(db_session, affiliate_id, year, assign_to_team_names)
                 log.info("Category %s-%s: Team %s: Assigning %s", gender, age_cat, team, athlete.name)
                 athlete.team_name = team
                 assignments.append(AutoTeamAssignmentOutput(name=athlete.name, team_name=team))

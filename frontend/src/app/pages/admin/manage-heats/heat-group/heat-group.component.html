@@ -1,0 +1,47 @@
+<div class="heat-group">
+  <div class="group-header">
+    <h2 class="group-title">{{ group().shortName }}</h2>
+    <div class="group-actions">
+      <ion-button
+        size="small"
+        [fill]="firstHeat().locked ? 'solid' : 'outline'"
+        [color]="firstHeat().locked ? 'danger' : ''"
+        (click)="toggleLocked.emit()"
+        [disabled]="empty()"
+        title="Lock all heats in group"
+      >
+        <ion-icon
+          slot="icon-only"
+          [name]="firstHeat().locked ? 'lock-closed-outline' : 'lock-open-outline'"
+        ></ion-icon>
+      </ion-button>
+      <ion-button
+        size="small"
+        [fill]="firstHeat().published ? 'solid' : 'outline'"
+        [color]="firstHeat().published ? 'danger' : ''"
+        (click)="togglePublished.emit()"
+        [disabled]="empty()"
+        title="Publish all heats in group"
+      >
+        <ion-icon
+          slot="icon-only"
+          [name]="firstHeat().published ? 'cloud-done-outline' : 'cloud-offline-outline'"
+        ></ion-icon>
+      </ion-button>
+      <ion-button
+        size="small"
+        fill="outline"
+        (click)="showJudges.emit()"
+        title="Show judge assignments for group"
+      >
+        <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
+        Judges
+      </ion-button>
+    </div>
+  </div>
+  <ion-grid class="heats-grid">
+    <ion-row>
+      <ng-content />
+    </ion-row>
+  </ion-grid>
+</div>

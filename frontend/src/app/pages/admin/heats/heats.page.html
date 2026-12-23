@@ -21,96 +21,33 @@
       <ion-select
         label="Event"
         labelPlacement="stacked"
-        [(ngModel)]="selectedEvent"
-        (ionChange)="onEventChange()"
+        [(ngModel)]="store.selectedEvent"
         placeholder="Choose an event"
         interface="popover"
       >
-        @for (event of eventService.currentYearWeekendAllEvents(); track
-        event.ordinal) {
+        @for (event of store.events(); track event.ordinal) {
         <ion-select-option [value]="event">{{ event.event }}</ion-select-option>
         }
       </ion-select>
     </ion-card-content>
   </ion-card>
 
-  @if (selectedEvent()) { @if (heatsSetup().length > 0) {
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Heat Configuration</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <p>The following heat parameters will be used:</p>
-      <ion-list [inset]="true">
-        @for (config of heatsSetup(); track config.id) {
-        <ion-item>
-          <ion-label>
-            <h3>{{ config.short_name }}</h3>
-            <p>
-              {{ config.start_time.substring(0, 5) }} - {{
-              config.end_time.substring(0, 5) }}
-            </p>
-            <p>
-              Interval: {{ config.interval }} minutes | Max Athletes: {{
-              config.max_athletes || 10 }}
-            </p>
-          </ion-label>
-          <ion-button fill="clear" (click)="editHeatConfig(config)" slot="end">
-            <ion-icon name="create-outline"></ion-icon>
-          </ion-button>
-        </ion-item>
-        }
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
+  @if (store.selectedEvent(); as event) { @if (store.setups().length > 0) {
+  <app-heat-setup-card
+    [setups]="store.setups()"
+    (edit)="editor.editSetup($event)"
+  />
   }
+  <app-event-heats-card
+    [event]="event"
+    [heatCount]="store.heats().length"
+    [hasSetup]="store.setups().length > 0"
+    (generate)="editor.generateHeats()"
+    (add)="editor.addHeat()"
+    (deleteAll)="editor.deleteAllHeats()"
+  />
 
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        Heats for {{ selectedEvent()!.event }}
-        <ion-badge color="primary">{{ heats().length }}</ion-badge>
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <p>
-        Create and manage heats for {{ selectedEvent()!.event }}. @if
-        (heatsSetup().length > 0) { Heats will be generated based on your
-        affiliate's heat configuration. } @else { No heat setup found. Configure
-        heat setup first. }
-      </p>
-      @if (selectedEvent()!.start_date) {
-      <p>Event starts: {{ selectedEvent()!.start_date | date: 'fullDate' }}</p>
-      }
-      <div style="display: flex; gap: 8px; margin-top: 16px">
-        <ion-button
-          expand="block"
-          (click)="generateHeats()"
-          [disabled]="heatsSetup().length === 0"
-        >
-          <ion-icon slot="start" name="add-outline"></ion-icon>
-          Generate Heats
-        </ion-button>
-        <ion-button expand="block" fill="outline" (click)="addHeat()">
-          <ion-icon slot="start" name="add-circle-outline"></ion-icon>
-          Add Heat
-        </ion-button>
-        @if (heats().length > 0) {
-        <ion-button
-          expand="block"
-          color="danger"
-          fill="outline"
-          (click)="deleteAllHeats()"
-        >
-          <ion-icon slot="start" name="trash-outline"></ion-icon>
-          Delete All
-        </ion-button>
-        }
-      </div>
-    </ion-card-content>
-  </ion-card>
-
-  @if (loading()) {
+  @if (store.loading()) {
   <ion-card>
     <ion-card-header>
       <ion-card-title>Loading...</ion-card-title>
@@ -136,43 +73,13 @@
       }
     </ion-list>
   </ion-card>
-  } @else if (heats().length > 0) { @for (group of groupedHeats(); track
-  group.shortName) {
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>{{ group.shortName }}</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list [inset]="true">
-        @for (heat of group.heats; track heat.start_time) {
-        <ion-item>
-          <ion-label>
-            <h3>{{ heat.start_time | date: 'EEE d MMM, h:mm a' }}</h3>
-            <p>Max Athletes: {{ heat.max_athletes || 10 }}</p>
-          </ion-label>
-          <ion-button
-            size="small"
-            fill="clear"
-            (click)="editHeat(heat)"
-            slot="end"
-          >
-            <ion-icon name="create-outline"></ion-icon>
-          </ion-button>
-          <ion-button
-            size="small"
-            fill="clear"
-            color="danger"
-            (click)="deleteHeat(heat)"
-            slot="end"
-          >
-            <ion-icon name="trash-outline"></ion-icon>
-          </ion-button>
-        </ion-item>
-        }
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-  } } @else {
+  } @else { @for (session of store.sessions(); track session.shortName) {
+  <app-heat-group-card
+    [session]="session"
+    (edit)="editor.editHeat($event)"
+    (delete)="editor.deleteHeat($event)"
+  />
+  } @empty {
   <ion-card>
     <ion-card-content>
       <p class="ion-text-center">
@@ -180,7 +87,7 @@
       </p>
     </ion-card-content>
   </ion-card>
-  } } @else {
+  } } } @else {
   <ion-card>
     <ion-card-content>
       <p class="ion-text-center">Please select an event to manage heats.</p>

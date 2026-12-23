@@ -6,7 +6,7 @@ from fastapi import APIRouter, status
 
 from app.apikey_auth.dependencies import api_key_admin_dependency
 from app.database.dependencies import db_dependency
-from app.firebase_auth.dependencies import admin_user_dependency
+from app.firebase_auth.dependencies import admin_user_dependency, verified_user_dependency
 
 from .schemas import JudgesCreate, JudgesModel, JudgesUpdate
 from .service import (
@@ -31,6 +31,7 @@ judges_router = APIRouter(prefix="/judges", tags=["judges"])
 )
 async def get_judges_list(
     db_session: db_dependency,
+    _: verified_user_dependency,
     affiliate_id: int,
 ) -> list[dict[str, Any]]:
     """Get all judges."""
@@ -44,6 +45,7 @@ async def get_judges_list(
 )
 async def get_judge_by_id(
     db_session: db_dependency,
+    _: verified_user_dependency,
     judge_id: UUID,
 ) -> dict[str, Any]:
     """Get a judge by ID."""
@@ -57,6 +59,7 @@ async def get_judge_by_id(
 )
 async def get_judge_by_id_crossfit(
     db_session: db_dependency,
+    _: verified_user_dependency,
     affiliate_id: int,
     crossfit_id: int,
 ) -> dict[str, Any]:

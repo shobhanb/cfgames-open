@@ -8,12 +8,11 @@
 </ion-header>
 
 <ion-content>
-  @if (config) {
   <form [formGroup]="configForm">
     <ion-list [inset]="true">
       <ion-item>
         <ion-label position="stacked">Session Name</ion-label>
-        <ion-input [value]="config.short_name" readonly></ion-input>
+        <ion-input [value]="config().short_name" readonly></ion-input>
       </ion-item>
 
       <ion-item>
@@ -59,5 +58,4 @@
       </ion-button>
     </div>
   </form>
-  }
 </ion-content>

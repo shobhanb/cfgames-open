@@ -27,7 +27,13 @@
     <ion-card-content>
       <div class="summary-grid">
         @for (item of summary(); track item.heat) {
-        <div class="summary-item" (click)="scrollToPreference(item.heat)">
+        <div
+          class="summary-item"
+          role="button"
+          tabindex="0"
+          (click)="scrollToPreference(item.heat)"
+          (keydown.enter)="scrollToPreference(item.heat)"
+        >
           <div class="summary-label">{{ item.heat }}</div>
           <ion-badge color="primary">{{ item.count }}</ion-badge>
         </div>

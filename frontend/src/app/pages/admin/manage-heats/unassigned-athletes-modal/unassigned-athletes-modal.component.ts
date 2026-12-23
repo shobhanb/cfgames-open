@@ -1,5 +1,10 @@
-import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import {
   IonHeader,
   IonToolbar,
@@ -16,17 +21,13 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { person, time, close } from 'ionicons/icons';
-
-export interface UnassignedAthlete {
-  name: string;
-  preferences: string;
-}
+import { UnassignedAthlete } from '../heat-views';
 
 @Component({
   selector: 'app-unassigned-athletes-modal',
   templateUrl: './unassigned-athletes-modal.component.html',
   styleUrls: ['./unassigned-athletes-modal.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonHeader,
     IonToolbar,
@@ -39,14 +40,15 @@ export interface UnassignedAthlete {
     IonLabel,
     IonIcon,
     IonBadge,
-    CommonModule,
   ],
 })
 export class UnassignedAthletesModalComponent {
-  unassignedAthletes = input.required<UnassignedAthlete[]>();
+  private readonly modalController = inject(ModalController);
+
+  readonly unassignedAthletes = input.required<UnassignedAthlete[]>();
 
   // Group athletes by their first preference
-  groupedAthletes = computed(() => {
+  readonly groupedAthletes = computed(() => {
     const athletes = this.unassignedAthletes();
     const groups = new Map<string, UnassignedAthlete[]>();
 
@@ -75,7 +77,7 @@ export class UnassignedAthletesModalComponent {
       });
   });
 
-  constructor(private modalController: ModalController) {
+  constructor() {
     addIcons({ person, time, close });
   }
 

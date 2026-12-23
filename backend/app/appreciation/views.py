@@ -69,7 +69,8 @@ async def update_my_appreciation(
     input_data: AppreciationModel,
     user: verified_user_dependency,
 ) -> Appreciation:
-    if user.crossfit_id != input_data.crossfit_id:
+    # The vote counts in the gym it names, so it must be the voter's own.
+    if (user.crossfit_id, user.affiliate_id) != (input_data.crossfit_id, input_data.affiliate_id):
         raise unauthorised_exception()
     appreciation_status = await AppreciationStatus.find(
         async_session=db_session,

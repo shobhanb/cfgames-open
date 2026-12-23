@@ -17,6 +17,12 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pytest>=8.4",
     "ruff>=0.17.2",
     "ty>=0.0.91",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# athlete_prefs_2025.py sits next to app/, so the backend folder itself must be importable.
+pythonpath = ["."]

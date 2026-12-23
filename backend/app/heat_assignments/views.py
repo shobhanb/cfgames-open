@@ -4,8 +4,19 @@ from uuid import UUID
 from fastapi import APIRouter, status
 
 from app.database.dependencies import db_dependency
-from app.firebase_auth.dependencies import admin_user_dependency, verified_user_dependency
+from app.exceptions import not_found_exception
+from app.firebase_auth.dependencies import admin_scope_dependency, admin_user_dependency, verified_user_dependency
 
+from .crud import (
+    clear_athlete_from_assignment,
+    clear_judge_from_assignment,
+    create_heat_assignment,
+    delete_heat_assignment,
+    get_my_db_heat_assignment_athlete,
+    get_my_db_heat_assignments_judge,
+    get_visible_heat_assignments,
+    update_heat_assignment,
+)
 from .schemas import (
     AssignAthletesRequest,
     AssignAthletesResponse,
@@ -23,18 +34,9 @@ from .schemas import (
 from .service import (
     assign_athletes_randomly,
     assign_judges_randomly,
-    clear_athlete_from_assignment,
-    clear_judge_from_assignment,
-    create_heat_assignment,
-    delete_heat_assignment,
     delete_heat_assignments_by_criteria,
     delete_unlocked_heat_assignments,
-    get_all_heat_assignments,
     get_db_heat_attendance,
-    get_heat_assignment,
-    get_my_db_heat_assignment_athlete,
-    get_my_db_heat_assignments_judge,
-    update_heat_assignment,
 )
 
 heat_assignments_router = APIRouter(prefix="/heat_assignments", tags=["heat_assignments"])
@@ -87,10 +89,11 @@ async def get_my_heat_assignments_judge(
 )
 async def get_heat_assignments_list(
     db_session: db_dependency,
+    admin: admin_scope_dependency,
     heat_id: UUID | None = None,
 ) -> list[dict[str, Any]]:
     """Get all heat assignments, optionally filtered by heat_id."""
-    return await get_all_heat_assignments(db_session=db_session, heat_id=heat_id)
+    return await get_visible_heat_assignments(db_session=db_session, admin=admin, heat_id=heat_id)
 
 
 @heat_assignments_router.get(
@@ -121,10 +124,15 @@ async def get_heat_attendance(
 )
 async def get_heat_assignment_by_id(
     db_session: db_dependency,
+    admin: admin_scope_dependency,
     assignment_id: UUID,
 ) -> dict[str, Any]:
     """Get a heat assignment by ID."""
-    return await get_heat_assignment(db_session=db_session, assignment_id=assignment_id)
+    assignments = await get_visible_heat_assignments(db_session=db_session, admin=admin, assignment_id=assignment_id)
+    if not assignments:
+        msg = "Heat assignment not found"
+        raise not_found_exception(msg)
+    return assignments[0]
 
 
 @heat_assignments_router.post(

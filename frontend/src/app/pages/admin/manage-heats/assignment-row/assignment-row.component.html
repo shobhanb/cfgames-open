@@ -1,0 +1,54 @@
+<td
+  (click)="changeAthlete.emit()"
+  (contextmenu)="onRightClick($event, assignment().athlete_name)"
+  class="clickable"
+  [id]="'athlete-' + assignment().id"
+  [class.missing-athlete]="!assignment().athlete_name"
+  [class.conflict-cell]="row().athleteConflict"
+  [class.highlighted-judge]="isHighlighted(assignment().athlete_name)"
+  [class.disabled]="locked()"
+  title="Click to change athlete"
+>
+  {{ athleteText() }}
+  <ion-popover
+    [trigger]="'athlete-' + assignment().id"
+    triggerAction="context-menu"
+    size="auto"
+  >
+    <ng-template>
+      <ion-content class="prefs-popover">
+        <ion-list>
+          <ion-item lines="none">
+            <ion-label class="ion-text-wrap">
+              {{ row().preferences }}
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-content>
+    </ng-template>
+  </ion-popover>
+</td>
+<td
+  (contextmenu)="onRightClick($event, assignment().judge_name)"
+  (click)="changeJudge.emit()"
+  class="clickable"
+  [class.missing-judge]="!assignment().judge_name"
+  [class.highlighted-judge]="isHighlighted(assignment().judge_name)"
+  [class.conflict-cell]="row().judgeConflict"
+  [class.disabled]="locked()"
+  title="Click to change judge"
+>
+  {{ assignment().judge_name || 'Assign Judge' }}
+</td>
+<td class="action-cell">
+  <ion-button
+    size="small"
+    fill="clear"
+    color="danger"
+    (click)="remove.emit()"
+    [disabled]="locked()"
+    title="Remove assignment"
+  >
+    <ion-icon slot="icon-only" name="close"></ion-icon>
+  </ion-button>
+</td>

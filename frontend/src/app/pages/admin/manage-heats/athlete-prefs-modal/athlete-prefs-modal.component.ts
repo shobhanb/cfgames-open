@@ -1,5 +1,10 @@
-import { Component, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import {
   IonHeader,
   IonToolbar,
@@ -20,23 +25,13 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { person, statsChart, close } from 'ionicons/icons';
-
-export interface AthletePreference {
-  athleteName: string;
-  preferences: string[];
-  firstPreference: string;
-}
-
-export interface PrefSummary {
-  heat: string;
-  count: number;
-}
+import { AthletePreference, PreferenceCount } from '../heat-views';
 
 @Component({
   selector: 'app-athlete-prefs-modal',
   templateUrl: './athlete-prefs-modal.component.html',
   styleUrls: ['./athlete-prefs-modal.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonHeader,
     IonToolbar,
@@ -53,15 +48,16 @@ export interface PrefSummary {
     IonCardHeader,
     IonCardTitle,
     IonCardContent,
-    CommonModule,
   ],
 })
 export class AthletePrefsModalComponent {
-  athletePrefs = signal<AthletePreference[]>([]);
-  summary = signal<PrefSummary[]>([]);
+  private readonly modalController = inject(ModalController);
+
+  readonly athletePrefs = input.required<AthletePreference[]>();
+  readonly summary = input.required<PreferenceCount[]>();
 
   // Group athletes by their first preference
-  groupedAthletes = computed(() => {
+  readonly groupedAthletes = computed(() => {
     const athletes = this.athletePrefs();
     const groups = new Map<string, AthletePreference[]>();
 
@@ -83,7 +79,7 @@ export class AthletePrefsModalComponent {
       .sort((a, b) => a.preference.localeCompare(b.preference));
   });
 
-  constructor(private modalController: ModalController) {
+  constructor() {
     addIcons({ person, statsChart, close });
   }
 

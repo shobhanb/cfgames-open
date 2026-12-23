@@ -185,8 +185,8 @@ export class AdminTabPage implements OnInit {
     const modal = await this.modalController.create({
       component: AthletePrefsModalComponent,
       componentProps: {
-        athletePrefs: signal(allPrefs),
-        summary: signal(summary),
+        athletePrefs: allPrefs,
+        summary,
       },
     });
 

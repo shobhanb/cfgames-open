@@ -1,5 +1,9 @@
-import { Component, inject, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
 import {
   IonHeader,
   IonToolbar,
@@ -34,21 +38,11 @@ import {
 import { apiJudgesModel } from 'src/app/api/models';
 import { JudgeDataService } from 'src/app/services/judge-data.service';
 
-export interface HeatTime {
-  heatId: string;
-  shortName: string;
-  dateTime: string;
-}
-
-export interface JudgeInfo {
-  name: string;
-}
-
 @Component({
   selector: 'app-judge-availability-modal',
   templateUrl: './judge-availability-modal.component.html',
   styleUrls: ['./judge-availability-modal.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonHeader,
     IonToolbar,
@@ -68,7 +62,6 @@ export interface JudgeInfo {
     IonBadge,
     IonAccordionGroup,
     IonAccordion,
-    CommonModule,
   ],
 })
 export class JudgeAvailabilityModalComponent {

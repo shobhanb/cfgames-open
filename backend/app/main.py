@@ -3,7 +3,6 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
-import firebase_admin
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +21,7 @@ from app.database.base import Base
 from app.database.bootstrap import ensure_affiliate_config_age_category_rules
 from app.database.core import session_manager
 from app.events.views import cf_events_router
+from app.firebase_auth.core import initialize_firebase
 from app.firebase_auth.views import firebase_auth_router
 from app.heat_assignments.views import heat_assignments_router
 from app.heats.views import heats_router
@@ -37,23 +37,14 @@ from app.sidescore.views import sidescore_router
 
 log = logging.getLogger("uvicorn.error")
 
-RESET_DB = False
-
-cred = firebase_admin.credentials.Certificate("firebase_service_account_key.json")
-default_app = firebase_admin.initialize_app(credential=cred)
-
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator:
-    # Run pre-load stuff
-    if RESET_DB:
-        async with session_manager.connect() as conn:
-            await conn.run_sync(Base.metadata.drop_all)
-            await conn.run_sync(Base.metadata.create_all)
-    else:
-        async with session_manager.connect() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-            await ensure_affiliate_config_age_category_rules(conn)
+    initialize_firebase()
+
+    async with session_manager.connect() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await ensure_affiliate_config_age_category_rules(conn)
 
     async with session_manager.session() as session:
         await seed_affiliate_tenants(session)

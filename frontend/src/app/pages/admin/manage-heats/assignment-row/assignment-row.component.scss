@@ -1,0 +1,67 @@
+td {
+  padding: 8px;
+  vertical-align: middle;
+
+  &.clickable {
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      background-color: var(--ion-color-primary-tint);
+    }
+
+    &.disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+
+      &:hover {
+        background-color: transparent;
+      }
+    }
+  }
+
+  &.missing-judge,
+  &.missing-athlete {
+    background-color: #fff3cd;
+  }
+
+  &.highlighted-judge {
+    background-color: #d4edda;
+    font-weight: 500;
+  }
+
+  &.conflict-cell {
+    background-color: #f8d7da;
+    font-weight: 600;
+  }
+
+  &.action-cell {
+    text-align: center;
+    padding: 4px;
+    width: 50px;
+  }
+}
+
+.prefs-popover {
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+
+  ion-list {
+    padding: 0;
+  }
+
+  ion-item {
+    --padding-start: 12px;
+    --padding-end: 12px;
+    --padding-top: 8px;
+    --padding-bottom: 8px;
+    --min-height: auto;
+  }
+
+  ion-label {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+}
