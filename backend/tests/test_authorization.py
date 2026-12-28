@@ -9,7 +9,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from firebase_admin.auth import UserNotFoundError
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -260,7 +260,12 @@ async def call(client: AsyncClient, route: str, token: str | None = None, **requ
 
 def test_every_route_is_listed() -> None:
     listed = [*PUBLIC, *MEMBER, *ADMIN, *SUPER_ADMIN, *API_KEY]
-    routes = {f"{method} {route.path}" for route in app.routes if isinstance(route, APIRoute) for method in route.methods}
+    routes = {
+        f"{method} {context.path}"
+        for context in iter_route_contexts(app.routes)
+        if isinstance(context.original_route, APIRoute)
+        for method in context.methods
+    }
 
     assert sorted(listed) == sorted(set(listed)), "a route is listed twice"
     assert set(listed) == routes
