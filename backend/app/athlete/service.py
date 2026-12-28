@@ -14,6 +14,7 @@ from app.judges.models import Judges
 
 from .models import Athlete
 from .schemas import AutoTeamAssignmentOutput
+from .team_names import resolve_target_teams
 
 log = logging.getLogger("uvicorn.error")
 
@@ -171,6 +172,9 @@ async def random_assign_db_athletes(
     assign_from_team_name: str,
     assign_to_team_names: list[str],
 ) -> list[AutoTeamAssignmentOutput]:
+    existing = {row["team_name"] for row in await get_db_team_names(db_session, affiliate_id, year)}
+    assign_to_team_names = resolve_target_teams(assign_to_team_names, assign_from_team_name, existing)
+
     genders = ["F", "M"]
     age_categories = await get_age_category_names_for_affiliate(
         db_session=db_session,

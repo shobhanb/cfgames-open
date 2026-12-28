@@ -41,3 +41,12 @@ def conflict_exception(detail: str | None = None) -> HTTPException:
         status_code=status.HTTP_409_CONFLICT,
         detail=detail,
     )
+
+
+def bad_request_exception(detail: str | None = None) -> HTTPException:
+    if not detail:
+        detail = "Bad request"
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=detail,
+    )
