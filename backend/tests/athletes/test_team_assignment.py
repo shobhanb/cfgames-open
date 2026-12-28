@@ -8,7 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.athlete.models import Athlete
 from app.athlete.service import random_assign_db_athletes
-from tests.support.cfmf import AFFILIATE_ID, OTHER_AFFILIATE_ID, YEAR, make_athlete, make_judge
+from tests.support.cfmf import (
+    AFFILIATE_ID,
+    OTHER_AFFILIATE_ID,
+    YEAR,
+    make_athlete,
+    make_judge,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -54,4 +60,20 @@ async def test_judges_are_spread_across_teams(db_session: AsyncSession) -> None:
     await assign(db_session)
 
     stmt = select(Athlete.team_name).where(Athlete.crossfit_id.in_([10, 11]))
+    assert sorted((await db_session.execute(stmt)).scalars().all()) == TEAMS
+
+
+async def test_judges_from_later_categories_are_assigned_before_athletes(db_session: AsyncSession) -> None:
+    """Judges are placed across every category before non-judges, so they stay split across teams."""
+    db_session.add_all(
+        [
+            make_athlete(10, team_name="Independent", gender="F", age_category="Open"),
+            make_athlete(11, team_name="Independent", gender="F", age_category="Open"),
+            make_athlete(12, team_name="Independent", gender="F", age_category="Masters 35-45"),
+        ]
+    )
+    db_session.add_all([make_judge(10), make_judge(12)])
+    await assign(db_session)
+
+    stmt = select(Athlete.team_name).where(Athlete.crossfit_id.in_([10, 12]))
     assert sorted((await db_session.execute(stmt)).scalars().all()) == TEAMS

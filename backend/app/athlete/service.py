@@ -182,52 +182,41 @@ async def random_assign_db_athletes(
         year=year,
     )
 
-    assignments = []
+    assignments: list[AutoTeamAssignmentOutput] = []
+    judge_ids = select(Judges.crossfit_id).distinct().scalar_subquery()
+    categories = list(product(age_categories, genders))
 
-    for age_cat, gender in product(*[age_categories, genders]):
-        while True:
-            # Get all assignable athletes for category
-            athlete_stmt = select(Athlete).where(
-                (Athlete.affiliate_id == affiliate_id)
-                & (Athlete.year == year)
-                & (Athlete.team_name == assign_from_team_name)
-                & (Athlete.gender == gender)
-                & (Athlete.age_category == age_cat),
-            )
-            # Check judges from judges table
-            judge_stmt = select(Judges.crossfit_id).distinct()
-            athlete_judge_stmt = athlete_stmt.where(Athlete.crossfit_id.in_(judge_stmt.scalar_subquery()))
+    async def assign_pool(*, judges: bool) -> None:
+        for age_cat, gender in categories:
+            while True:
+                stmt = select(Athlete).where(
+                    (Athlete.affiliate_id == affiliate_id)
+                    & (Athlete.year == year)
+                    & (Athlete.team_name == assign_from_team_name)
+                    & (Athlete.gender == gender)
+                    & (Athlete.age_category == age_cat),
+                )
+                if judges:
+                    stmt = stmt.where(Athlete.crossfit_id.in_(judge_ids))
+                else:
+                    stmt = stmt.where(Athlete.crossfit_id.not_in(judge_ids))
 
-            judge_result = await db_session.execute(athlete_judge_stmt)
-            judges = judge_result.scalars().all()
+                candidates = (await db_session.execute(stmt)).scalars().all()
+                if not candidates:
+                    break
 
-            athlete_result = await db_session.execute(athlete_stmt)
-            athletes = athlete_result.scalars().all()
-
-            if len(judges) > 0:
-                # Randomly choose one judge
-                athlete = choice(judges)  # noqa: S311
-
+                athlete = choice(candidates)
                 team = await _smallest_team(db_session, affiliate_id, year, assign_to_team_names)
-                log.info("Category %s-%s: Team %s: Assigning judge %s", gender, age_cat, team, athlete.name)
+                role = "judge " if judges else ""
+                log.info("Category %s-%s: Team %s: Assigning %s%s", gender, age_cat, team, role, athlete.name)
                 athlete.team_name = team
                 assignments.append(AutoTeamAssignmentOutput(name=athlete.name, team_name=team))
                 db_session.add(athlete)
                 await db_session.flush()
 
-            elif len(athletes) > 0:
-                # Randomly choose one athlete
-                athlete = choice(athletes)  # noqa: S311
-
-                team = await _smallest_team(db_session, affiliate_id, year, assign_to_team_names)
-                log.info("Category %s-%s: Team %s: Assigning %s", gender, age_cat, team, athlete.name)
-                athlete.team_name = team
-                assignments.append(AutoTeamAssignmentOutput(name=athlete.name, team_name=team))
-                db_session.add(athlete)
-                await db_session.flush()
-
-            else:
-                break
+    # Place judges first so each team gets a similar judge count before athletes fill remaining spots.
+    await assign_pool(judges=True)
+    await assign_pool(judges=False)
 
     return assignments
 
