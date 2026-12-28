@@ -32,16 +32,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { getAuth, provideAuth } from '@angular/fire/auth';
 import { provideClientHydration } from '@angular/platform-browser';
-
-const firebaseConfig = {
-  projectId: 'cfgames-21159',
-  appId: '1:1092072319564:web:ce35e0c777ac7944c662e9',
-  storageBucket: 'cfgames-21159.firebasestorage.app',
-  apiKey: 'AIzaSyA3VWbAqJ3a-ST09Svnk3g2_Tv0j_CvddQ',
-  authDomain: 'cfgames-21159.firebaseapp.com',
-  messagingSenderId: '1092072319564',
-  measurementId: 'G-QSRXKEWN90',
-};
+import { firebaseSettingsFor } from './config/firebase.config';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -78,7 +69,9 @@ export const browserAppConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:3000',
     }),
-    provideFirebaseApp(() => initializeApp(firebaseConfig)),
+    provideFirebaseApp(() =>
+      initializeApp(firebaseSettingsFor(window.location.hostname).options)
+    ),
     provideAuth(() => getAuth()),
   ],
 };
