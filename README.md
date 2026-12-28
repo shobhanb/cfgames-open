@@ -38,11 +38,11 @@ npm ci
 npm start   # http://localhost:4200 — apiBaseUrl → localhost:8000
 ```
 
-Regenerate OpenAPI client (backend must be running):
+Regenerate OpenAPI client:
 
 ```bash
 cd frontend
-npx ng-openapi-gen
+npm run api:generate
 ```
 
 Production frontend build (SSR + static prerender):

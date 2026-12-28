@@ -1,6 +1,12 @@
 {
-    "input": "http://localhost:8000/openapi.json",
-    "excludeTags": ["apikey", "health"],
-    "servicePrefix": "api",
-    "modelPrefix": "api"
+  "input": "node_modules/.cache/openapi.json",
+  "output": "src/app/api",
+  "excludeTags": ["apikey", "health"],
+  "servicePrefix": "api",
+  "modelPrefix": "api",
+  "services": true,
+  "promises": false,
+  "module": "ApiModule",
+  "apiService": false,
+  "functionIndex": false
 }
