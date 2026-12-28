@@ -24,14 +24,6 @@
           selected teams. Athlete distribution will be random, but evenly
           distributed by category. (Gender, Age Category, etc.)
         </p>
-        @if (fromTeamsList().length < 2) {
-        <p>You need at least two teams to perform auto assignment.</p>
-        <p>
-          Go to the manual assign teams page and create teams with team leaders
-          / coaches there first, then come back here to auto assign other
-          athletes.
-        </p>
-        }
       </ion-text>
     </ion-card-content>
   </ion-card>
@@ -53,15 +45,17 @@
         placeholder="Pick Team"
         label="Assign From Team"
         interface="popover"
+        [value]="selectedFromTeam()"
         (ionChange)="handleFromTeamChange($event)"
       >
         @for (team of fromTeamsList(); track $index) {
-        <ion-select-option>{{ team }}</ion-select-option>
+        <ion-select-option [value]="team">{{ team }}</ion-select-option>
         }
       </ion-select>
     </ion-item>
   </ion-list>
 
+  @if (toTeamsList().length > 0) {
   <div class="section-title">Choose teams to assign to</div>
   <ion-list [inset]="true">
     <ion-item>
@@ -70,20 +64,68 @@
         label="Assign To Teams"
         [multiple]="true"
         interface="popover"
-        (ionChange)="selectedToTeams.set($event.detail.value)"
+        [value]="selectedToTeams()"
+        (ionChange)="handleToTeamChange($event)"
       >
         @for (team of toTeamsList(); track $index) {
-        <ion-select-option>{{ team }}</ion-select-option>
+        <ion-select-option [value]="team">{{ team }}</ion-select-option>
         }
       </ion-select>
     </ion-item>
+  </ion-list>
+  } @else if (dataLoaded() || fromTeamsList().length > 0) {
+  <ion-text>
+    <p class="ion-margin">
+      There are no other teams yet. Add new team names below.
+    </p>
+  </ion-text>
+  }
+
+  <div class="section-title">Add new teams</div>
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-input
+        label="New team name"
+        [value]="newTeamDraft()"
+        (ionInput)="onNewTeamDraft($event)"
+        (keydown.enter)="addNewTeam()"
+      ></ion-input>
+      <ion-button slot="end" (click)="addNewTeam()">Add</ion-button>
+    </ion-item>
+    @if (nameProblem(); as problem) {
+    <ion-item>
+      <ion-text color="danger">
+        <p>{{ problem }}</p>
+      </ion-text>
+    </ion-item>
+    }
+    @for (team of newTeams(); track team) {
+    <ion-item>
+      <ion-label>
+        {{ team }}
+        @if (isLeftOutOfScoring(team)) {
+        <p>Athletes in this team do not score points.</p>
+        }
+      </ion-label>
+      <ion-note slot="end">New</ion-note>
+      <ion-button
+        slot="end"
+        fill="clear"
+        color="danger"
+        [attr.aria-label]="'Remove ' + team"
+        (click)="removeNewTeam(team)"
+      >
+        Remove
+      </ion-button>
+    </ion-item>
+    }
   </ion-list>
   <ion-button
     class="ion-margin"
     expand="block"
     color="primary"
     (click)="handleAutoAssign()"
-    [disabled]="!selectedFromTeam() || selectedToTeams().length === 0"
+    [disabled]="!selectedFromTeam() || targets().length === 0 || assigning()"
   >
     Auto Assign Teams
   </ion-button>
@@ -99,6 +141,29 @@
         </ion-toolbar>
       </ion-header>
       <ion-content>
+        <div class="section-title">Totals</div>
+        <ion-list [inset]="true">
+          @for (row of assignmentTotals(); track row.team) {
+          <ion-item>
+            <ion-label>{{ row.team }}</ion-label>
+            @if (row.count === 0 && resultNewTeams().includes(row.team)) {
+            <ion-note slot="end">No athletes, so it was not created</ion-note>
+            } @else {
+            <ion-note slot="end">{{ row.count }}</ion-note>
+            }
+          </ion-item>
+          }
+        </ion-list>
+        @if (leftoverInSource() > 0) {
+        <ion-text>
+          <p class="ion-margin">
+            {{ leftoverInSource() }}
+            {{ leftoverInSource() === 1 ? 'athlete remains' : 'athletes remain' }}
+            in {{ selectedFromTeam() }}. Their age category is not in this
+            year's rules.
+          </p>
+        </ion-text>
+        }
         <div class="section-title">Team Assignments results</div>
         <ion-list [inset]="true">
           @for (item of teamAssignmentResults(); track $index) {

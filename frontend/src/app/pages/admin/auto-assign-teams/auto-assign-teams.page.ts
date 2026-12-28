@@ -30,13 +30,22 @@ import {
   IonModal,
   IonRefresher,
   IonRefresherContent,
+  IonInput,
 } from '@ionic/angular';
 import { ToolbarButtonsComponent } from 'src/app/shared/toolbar-buttons/toolbar-buttons.component';
 import { ToastService } from 'src/app/services/toast.service';
+import { AlertService } from 'src/app/services/alert.service';
+import { apiFailureMessage } from 'src/app/services/api-call.util';
 import { apiAthleteService } from 'src/app/api/services';
 import { AthleteDataService } from 'src/app/services/athlete-data.service';
 import { AppConfigService } from 'src/app/services/app-config.service';
 import { apiAutoTeamAssignmentOutput } from 'src/app/api/models';
+import {
+  cleanTeamName,
+  countByTeam,
+  isLeftOutOfScoring,
+  newTeamNameProblem,
+} from './new-team-names';
 
 @Component({
   selector: 'app-auto-assign-teams',
@@ -63,6 +72,7 @@ import { apiAutoTeamAssignmentOutput } from 'src/app/api/models';
     IonHeader,
     IonTitle,
     IonToolbar,
+    IonInput,
     CommonModule,
     FormsModule,
     ToolbarButtonsComponent,
@@ -73,6 +83,7 @@ import { apiAutoTeamAssignmentOutput } from 'src/app/api/models';
 export class AutoAssignTeamsPage implements OnInit {
   private apiAthlete = inject(apiAthleteService);
   private toastService = inject(ToastService);
+  private alertService = inject(AlertService);
   private config = inject(AppConfigService);
   athleteDataService = inject(AthleteDataService);
 
@@ -80,11 +91,22 @@ export class AutoAssignTeamsPage implements OnInit {
 
   selectedFromTeam = signal<string | null>(null);
   selectedToTeams = signal<string[]>([]);
+  newTeams = signal<string[]>([]);
+  newTeamDraft = signal('');
+  nameProblem = signal<string | null>(null);
+  assigning = signal(false);
+  targets = computed(() => [...this.selectedToTeams(), ...this.newTeams()]);
 
   openResultsModal = linkedSignal<boolean>(
     () => this.teamAssignmentResults().length > 0
   );
   teamAssignmentResults = signal<apiAutoTeamAssignmentOutput[]>([]);
+  resultTargets = signal<string[]>([]);
+  resultNewTeams = signal<string[]>([]);
+  leftoverInSource = signal(0);
+  assignmentTotals = computed(() =>
+    countByTeam(this.teamAssignmentResults(), this.resultTargets())
+  );
 
   fromTeamsList = this.athleteDataService.teamNames;
   toTeamsList = computed(() =>
@@ -92,6 +114,8 @@ export class AutoAssignTeamsPage implements OnInit {
       .teamNames()
       .filter((value) => value !== this.selectedFromTeam())
   );
+
+  readonly isLeftOutOfScoring = isLeftOutOfScoring;
 
   constructor() {}
 
@@ -116,11 +140,93 @@ export class AutoAssignTeamsPage implements OnInit {
     this.selectedToTeams.set([]);
   }
 
-  handleAutoAssign() {
-    if (!this.selectedFromTeam() || this.selectedToTeams().length === 0) {
+  handleToTeamChange(event: CustomEvent) {
+    this.selectedToTeams.set(event.detail.value ?? []);
+  }
+
+  onNewTeamDraft(event: CustomEvent) {
+    this.newTeamDraft.set((event.detail.value as string | null) ?? '');
+    this.nameProblem.set(null);
+  }
+
+  addNewTeam() {
+    const source = this.selectedFromTeam();
+    if (!source) {
       this.toastService.showToast(
-        'Please select a team to assign from and at least one team to assign to.'
+        'Please select a team to assign from and at least one team to assign to.',
+        'warning'
       );
+      return;
+    }
+
+    const draft = this.newTeamDraft();
+    const existing = this.fromTeamsList();
+    const problem = newTeamNameProblem(
+      draft,
+      existing,
+      this.newTeams(),
+      source
+    );
+    if (problem) {
+      this.nameProblem.set(problem);
+      return;
+    }
+
+    const name = existing.includes(draft) ? draft : cleanTeamName(draft);
+    if (this.targets().includes(name)) {
+      this.newTeamDraft.set('');
+      this.nameProblem.set(null);
+      return;
+    }
+
+    if (existing.includes(name)) {
+      this.selectedToTeams.update((teams) => [...teams, name]);
+    } else {
+      this.newTeams.update((teams) => [...teams, name]);
+    }
+    this.newTeamDraft.set('');
+    this.nameProblem.set(null);
+  }
+
+  removeNewTeam(name: string) {
+    this.newTeams.update((teams) => teams.filter((team) => team !== name));
+  }
+
+  athletesInSource(): number {
+    const source = this.selectedFromTeam();
+    if (!source) {
+      return 0;
+    }
+    return this.athleteDataService
+      .athleteData()
+      .filter((athlete) => athlete.team_name === source).length;
+  }
+
+  async handleAutoAssign() {
+    if (this.assigning()) {
+      return;
+    }
+    if (!this.selectedFromTeam() || this.targets().length === 0) {
+      this.toastService.showToast(
+        'Please select a team to assign from and at least one team to assign to.',
+        'warning'
+      );
+      return;
+    }
+
+    this.assigning.set(true);
+    const source = this.selectedFromTeam()!;
+    const chosen = this.targets();
+    const added = [...this.newTeams()];
+    const athleteCount = this.athletesInSource();
+    const teamWord = chosen.length === 1 ? 'team' : 'teams';
+    const athleteWord = athleteCount === 1 ? 'athlete' : 'athletes';
+    const confirmed = await this.alertService.showConfirm(
+      'Auto Assign Teams',
+      `Assign ${athleteCount} ${athleteWord} from ${source} to ${chosen.length} ${teamWord}?`
+    );
+    if (!confirmed) {
+      this.assigning.set(false);
       return;
     }
 
@@ -129,23 +235,21 @@ export class AutoAssignTeamsPage implements OnInit {
         body: {
           affiliate_id: this.config.affiliateId,
           year: this.config.year,
-          assign_from_team_name: this.selectedFromTeam()!,
-          assign_to_team_names: this.selectedToTeams(),
+          assign_from_team_name: source,
+          assign_to_team_names: chosen,
         },
       })
       .subscribe({
         next: (data: apiAutoTeamAssignmentOutput[]) => {
-          this.toastService.showToast('Successfully assigned athletes');
-          this.teamAssignmentResults.set(data);
-          this.getData();
+          void this.finishAssignment(data, source, chosen, added);
         },
         error: (error) => {
           console.error('Error during auto assignment:', error);
           this.toastService.showToast(
-            'Failed to auto-assign athletes: ' +
-              (error?.error?.detail ? error.error.detail : 'Unknown error'),
+            apiFailureMessage('Failed to auto-assign athletes', error),
             'danger'
           );
+          this.assigning.set(false);
         },
       });
   }
@@ -153,5 +257,37 @@ export class AutoAssignTeamsPage implements OnInit {
   onDismissResultsModal() {
     this.openResultsModal.set(false);
     this.teamAssignmentResults.set([]);
+    this.resultTargets.set([]);
+    this.resultNewTeams.set([]);
+    this.leftoverInSource.set(0);
+  }
+
+  private async finishAssignment(
+    data: apiAutoTeamAssignmentOutput[],
+    source: string,
+    chosen: string[],
+    added: string[]
+  ) {
+    try {
+      await this.getData();
+      const leftover = this.athleteDataService
+        .athleteData()
+        .filter((athlete) => athlete.team_name === source).length;
+      this.leftoverInSource.set(leftover);
+
+      if (data.length === 0) {
+        this.toastService.showToast('No athletes were assigned.', 'warning');
+        return;
+      }
+
+      this.toastService.showToast('Successfully assigned athletes');
+      this.resultTargets.set(chosen);
+      this.resultNewTeams.set(added);
+      this.teamAssignmentResults.set(data);
+      this.selectedToTeams.set([]);
+      this.newTeams.set([]);
+    } finally {
+      this.assigning.set(false);
+    }
   }
 }
