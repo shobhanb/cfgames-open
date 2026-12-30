@@ -28,46 +28,6 @@ TENANT_DEFAULTS: list[dict] = [
         "manifest_id": "cfmf-cfgames-open",
         "manifest_description": "Crossfit MonkeyFlag Community Cup",
     },
-    {
-        "subdomain": "enduro",
-        "affiliate_id": 2539,
-        "affiliate_name": "Crossfit Enduro",
-        "manifest_name": "CF Enduro Games",
-        "manifest_id": "cfenduro-cfgames-open",
-        "manifest_description": "Crossfit Enduro Community Cup",
-    },
-    {
-        "subdomain": "itcf",
-        "affiliate_id": 22847,
-        "affiliate_name": "I Think Crossfit",
-        "manifest_name": "ITCF Games",
-        "manifest_id": "itcf-cfgames-open",
-        "manifest_description": "I Think Crossfit Community Cup",
-    },
-    {
-        "subdomain": "9one",
-        "affiliate_id": 29255,
-        "affiliate_name": "Crossfit 9 One",
-        "manifest_name": "CF 9One Games",
-        "manifest_id": "9one-cfgames-open",
-        "manifest_description": "Crossfit 9 One Community Cup",
-    },
-    {
-        "subdomain": "kaali",
-        "affiliate_id": 27414,
-        "affiliate_name": "Crossfit Kaali",
-        "manifest_name": "CF Kaali Games",
-        "manifest_id": "kaali-cfgames-open",
-        "manifest_description": "Crossfit Kaali Community Cup",
-    },
-    {
-        "subdomain": "blackfire",
-        "affiliate_id": 13774,
-        "affiliate_name": "Crossfit Blackfire",
-        "manifest_name": "CF Blackfire Games",
-        "manifest_id": "blackfire-cfgames-open",
-        "manifest_description": "Crossfit Blackfire Community Cup",
-    },
 ]
 
 
